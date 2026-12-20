@@ -12,6 +12,11 @@ import shutil
 import subprocess
 import sys
 
+try:
+    sys.stdout.reconfigure(encoding="utf-8")  # 한글 출력 (영문 Windows 콘솔 대비)
+except Exception:
+    pass
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
