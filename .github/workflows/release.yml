@@ -6,6 +6,7 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+  pull_request:
 
 permissions:
   contents: write
@@ -33,6 +34,18 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt pyinstaller
 
+      - name: 스모크 테스트 (음성 인식·저장)
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Speech
+          $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          $s.SetOutputToWaveFile("$env:RUNNER_TEMP\voice.wav")
+          $s.Speak("Hello everyone. Okay, start. Now we sing a song together. Start. Thank you.")
+          $s.Dispose()
+          $ff = python -c "import imageio_ffmpeg as i; print(i.get_ffmpeg_exe())"
+          & $ff -hide_banner -loglevel error -y -f lavfi -i "color=c=blue:s=640x360:r=30" -i "$env:RUNNER_TEMP\voice.wav" -shortest -c:v libx264 -c:a aac "$env:RUNNER_TEMP\voice.mp4"
+          python tests/smoke_test.py "$env:RUNNER_TEMP\voice.mp4"
+
       - name: Inno Setup 준비
         shell: pwsh
         run: |
@@ -48,9 +61,14 @@ jobs:
           files: dist/installer/*.exe
           generate_release_notes: true
 
-      - name: 수동 실행 시 결과물 보관
-        if: github.event_name == 'workflow_dispatch'
+      - name: 설치파일 크기
+        shell: pwsh
+        run: Get-ChildItem dist/installer/*.exe | ForEach-Object { "{0}  {1:N0} MB" -f $_.Name, ($_.Length / 1MB) }
+
+      - name: 태그 외 실행 시 결과물 보관
+        if: "!startsWith(github.ref, 'refs/tags/v')"
         uses: actions/upload-artifact@v4
         with:
           name: MeariCut-Setup
           path: dist/installer/*.exe
+          retention-days: 7
