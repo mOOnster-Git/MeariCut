@@ -1,77 +1,98 @@
+"""
+MeariCut 배포 빌드 (Windows)
+
+1) Whisper 모델 내려받기 → models/faster-whisper-<모델>  (설치파일에 동봉, 첫 실행 다운로드 없음)
+2) PyInstaller 폴더 빌드 → dist/MeariCut/MeariCut.exe
+3) Inno Setup 있으면 설치파일 생성 → dist/installer/MeariCut_Setup_<버전>.exe
+
+사용: python build_exe.py
+"""
 import os
+import shutil
 import subprocess
 import sys
-import site
 
-# Set environment variables for torch
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
-os.environ["OMP_NUM_THREADS"] = "1"
+ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ROOT)
+os.chdir(ROOT)
 
-print("Script started...", flush=True)
+from version import VERSION  # noqa: E402
+from core.processor import DEFAULT_MODEL  # noqa: E402
 
-# 프로젝트 루트 경로 추가 (version.py import 위해)
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+SEP = os.pathsep  # Windows ';'
+APP_NAME = "MeariCut"
 
-try:
-    from version import VERSION
-except ImportError:
-    VERSION = "1.0.0"
 
-# Avoid importing torch directly as it causes crashes in this env
-print("Locating torch without import...", flush=True)
-torch_path = ""
-for site_pkg in site.getsitepackages():
-    candidate = os.path.join(site_pkg, "torch")
-    if os.path.exists(candidate):
-        torch_path = candidate
-        print(f"Torch found at: {torch_path}")
-        break
+def step(msg: str) -> None:
+    print(f"\n=== {msg} ===", flush=True)
 
-if not torch_path:
-    # Fallback for user specific site-packages
-    user_site = site.getusersitepackages()
-    candidate = os.path.join(user_site, "torch")
-    if os.path.exists(candidate):
-        torch_path = candidate
-        print(f"Torch found at user site: {torch_path}")
 
-# 실행 파일 이름 설정 (MeariCut_v1.0.22.exe)
-exe_name = f"MeariCut_v{VERSION}"
+def download_model() -> str:
+    target = os.path.join("models", f"faster-whisper-{DEFAULT_MODEL}")
+    if os.path.exists(os.path.join(target, "model.bin")):
+        print(f"모델 있음: {target}")
+        return target
+    step(f"Whisper 모델 내려받기 ({DEFAULT_MODEL})")
+    from faster_whisper import download_model as dl
+    dl(DEFAULT_MODEL, output_dir=target)
+    # 허깅페이스 캐시 메타 폴더 제거 (용량 절감)
+    shutil.rmtree(os.path.join(target, ".cache"), ignore_errors=True)
+    return target
 
-print(f"Building {exe_name}...", flush=True)
 
-# PyInstaller 명령어 구성
-# [중요] torch와 같은 대형 DLL을 포함할 때는 --onefile 보다
-# --onedir 모드가 DLL 초기화 오류(WinError 1114)가 훨씬 적습니다.
-cmd = [
-    "pyinstaller",
-    "--noconfirm",
-    "--onedir",  # 폴더 형태로 배포 (안정성 우선)
-    "--windowed",
-    "--name", exe_name,
-    "--add-data", "kakao.png;.",
-    "--add-data", "toss.png;.",
-    "--hidden-import", "scipy.special.cython_special",
-    "--collect-all", "whisper",
-    "--collect-all", "imageio",
-    "--collect-all", "imageio_ffmpeg",
-    "--exclude-module", "torchaudio",
-    "--exclude-module", "torchvision",
-    "--clean",
-    "main.py",
-]
-
-# torch DLL은 PyInstaller의 hook이 자동으로 수집합니다.
-# 이전에는 torch/lib에서 DLL을 직접 추가했지만,
-# 이는 DLL 중복/충돌로 WinError 1114를 유발할 수 있어 제거합니다.
-
-print(f"Command: {cmd}", flush=True)
-
-try:
-    # Run PyInstaller
+def build_exe(model_dir: str) -> None:
+    step(f"PyInstaller 빌드 v{VERSION}")
+    cmd = [
+        sys.executable, "-m", "PyInstaller",
+        "--noconfirm", "--clean",
+        "--onedir",        # 폴더형: 시작 빠르고 DLL 오류 적음
+        "--windowed",
+        "--name", APP_NAME,
+        "--add-data", f"kakao.png{SEP}.",
+        "--add-data", f"toss.png{SEP}.",
+        "--add-data", f"{model_dir}{SEP}{model_dir.replace(os.sep, '/')}",
+        "--collect-all", "faster_whisper",
+        "--collect-all", "ctranslate2",
+        "--collect-all", "imageio_ffmpeg",
+        "--hidden-import", "utils.updater",
+        # 예전 엔진 잔재가 환경에 있어도 포함하지 않음
+        "--exclude-module", "torch",
+        "--exclude-module", "whisper",
+        "--exclude-module", "moviepy",
+        "--exclude-module", "tkinter",
+        "main.py",
+    ]
+    if os.path.exists("icon.ico"):
+        cmd[cmd.index("main.py"):cmd.index("main.py")] = ["--icon", "icon.ico"]
     subprocess.run(cmd, check=True)
-    print(f"Build complete! File is located in 'dist/{exe_name}.exe'", flush=True)
-except subprocess.CalledProcessError as e:
-    print(f"Build failed: {e}", flush=True)
-except Exception as e:
-    print(f"Execution failed: {e}", flush=True)
+
+
+def find_iscc() -> str | None:
+    for p in (
+        shutil.which("iscc"),
+        r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+        r"C:\Program Files\Inno Setup 6\ISCC.exe",
+        os.path.expandvars(r"%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe"),
+    ):
+        if p and os.path.exists(p):
+            return p
+    return None
+
+
+def build_installer() -> None:
+    iscc = find_iscc()
+    if not iscc:
+        print("\n[안내] Inno Setup 6 이 없어 설치파일은 건너뜀. (https://jrsoftware.org/isdl.php)")
+        print(f"       dist/{APP_NAME} 폴더를 압축해 배포해도 됩니다.")
+        return
+    step("설치파일 만들기 (Inno Setup)")
+    subprocess.run([iscc, f"/DAppVersion={VERSION}", os.path.join("installer", "MeariCut.iss")], check=True)
+
+
+if __name__ == "__main__":
+    model_dir = download_model()
+    build_exe(model_dir)
+    build_installer()
+    step("완료")
+    print(f"실행 파일: dist/{APP_NAME}/{APP_NAME}.exe")
+    print(f"설치 파일: dist/installer/MeariCut_Setup_{VERSION}.exe")
