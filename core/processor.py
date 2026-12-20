@@ -211,12 +211,13 @@ class MeariProcessor:
                 for word_info in seg["words"]:
                     word_text = word_info.get("word", "").strip()
                     # 특수문자 제거 및 숫자 변환
-                    clean_text = "".join(c for c in word_text if c.isalnum())
+                    clean_text = "".join(c for c in word_text if c.isalnum()).lower()
                     clean_text = num_map.get(clean_text, clean_text)
                     
                     # 트리거 단어인지 확인
                     for trigger in use_triggers:
-                        if trigger in clean_text or clean_text in trigger:
+                        t = trigger.lower()
+                        if t in clean_text or clean_text in t:
                             trigger_words.append(word_info)
                             break
                 
@@ -274,9 +275,9 @@ class MeariProcessor:
             # 2. 일반 모드: 단어 정보가 없을 때 (예비용)
             else:
                 text = seg.get("text", "")
-                clean_text = "".join(c for c in text if c.isalnum())
+                clean_text = "".join(c for c in text if c.isalnum()).lower()
                 for trigger in use_triggers:
-                    if trigger in clean_text:
+                    if trigger.lower() in clean_text:
                         # 문장이 너무 길면(3초 이상) 트리거일 확률이 낮으므로 앞부분 1초만 사용
                         start = float(seg.get("start", 0))
                         end = float(seg.get("end", 0))
