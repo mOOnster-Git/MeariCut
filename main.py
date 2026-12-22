@@ -2,94 +2,85 @@ import sys
 import os
 import datetime
 
-# [Fix] pythonw.exe 실행 시 크래시 원인을 파악하기 위해 로그 파일로 리다이렉트
-# 프로그램이 "사라지는" 현상(크래시) 발생 시 crash_debug.log를 확인해야 함
-log_file_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "crash_debug.log")
+
+def _log_dir() -> str:
+    """로그 위치: 설치본은 %LOCALAPPDATA%\\MeariCut (Program Files는 쓰기 불가), 개발 실행은 프로젝트 폴더"""
+    if getattr(sys, "frozen", False):
+        base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+        d = os.path.join(base, "MeariCut")
+    else:
+        d = os.path.dirname(os.path.abspath(__file__))
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+log_file_path = os.path.join(_log_dir(), "crash_debug.log")
+
 
 class Logger(object):
+    """pythonw/창 모드 실행 시에도 크래시 원인을 crash_debug.log 에 남김"""
     def __init__(self, filename):
         self.terminal = sys.stdout
         self.log = open(filename, "a", encoding="utf-8")
 
     def write(self, message):
-        # 터미널이 있으면 출력 (python.exe 실행 시)
         if self.terminal and hasattr(self.terminal, "write"):
             try:
                 self.terminal.write(message)
-            except:
+            except Exception:
                 pass
-        # 파일에 기록
         try:
             self.log.write(message)
             self.log.flush()
-        except:
+        except Exception:
             pass
 
     def flush(self):
         if self.terminal and hasattr(self.terminal, "flush"):
             try:
                 self.terminal.flush()
-            except:
+            except Exception:
                 pass
         try:
             self.log.flush()
-        except:
+        except Exception:
             pass
 
-# stdout/stderr를 파일로 리다이렉트
-sys.stdout = Logger(log_file_path)
-sys.stderr = sys.stdout
+
+try:
+    sys.stdout = Logger(log_file_path)
+    sys.stderr = sys.stdout
+except Exception:
+    pass
 
 print(f"DEBUG: Starting main.py at {datetime.datetime.now()}", flush=True)
 
-# 전역 예외 처리기 (Uncaught Exceptions)
+
 def handle_exception(exc_type, exc_value, exc_traceback):
     if issubclass(exc_type, KeyboardInterrupt):
         sys.__excepthook__(exc_type, exc_value, exc_traceback)
         return
-    
     print("Uncaught exception:", flush=True)
     import traceback
     traceback.print_exception(exc_type, exc_value, exc_traceback)
 
+
 sys.excepthook = handle_exception
 
-# [WinError 1114] Fix: Set environment variables and import torch/whisper BEFORE PyQt6
-# This avoids DLL conflicts (e.g., with Intel OpenMP / MKL)
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
-os.environ["OMP_NUM_THREADS"] = "1"
-os.environ["MKL_THREADING_LAYER"] = "GNU"
-
-try:
-    print("DEBUG: Importing numpy...", flush=True)
-    import numpy
-    print(f"DEBUG: Numpy imported: {numpy.__version__}", flush=True)
-
-    print("DEBUG: Importing torch and whisper...", flush=True)
-    import torch
-    import whisper
-    print("DEBUG: Torch and whisper imported successfully.", flush=True)
-except Exception as e:
-    print(f"DEBUG: Error importing torch/whisper: {e}", flush=True)
-    torch = None
-    whisper = None
-
-print("DEBUG: Importing QApplication...", flush=True)
 from PyQt6.QtWidgets import QApplication
-
-print("DEBUG: Importing MainWindow...", flush=True)
 from ui.main_window import MainWindow
 
 
 def main() -> None:
-    print("DEBUG: Creating QApplication...", flush=True)
     app = QApplication(sys.argv)
-    print("DEBUG: Creating MainWindow...", flush=True)
     try:
         window = MainWindow()
-        print("DEBUG: Showing MainWindow...", flush=True)
         window.show()
-        print("DEBUG: Entering event loop...", flush=True)
+        try:
+            from utils.updater import start_update_check
+            start_update_check(window)
+        except Exception as e:
+            print(f"DEBUG: update check failed: {e}", flush=True)
         sys.exit(app.exec())
     except Exception as e:
         print(f"DEBUG: Error in main execution: {e}", flush=True)
@@ -98,14 +89,11 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    # 개발 환경에서 실행 시, 코드가 변경되었다면 자동으로 패치 버전을 올림
-    try:
-        print("DEBUG: Checking version...", flush=True)
-        from utils.version_manager import auto_bump_if_modified
-        # 현재 파일(main.py)이 있는 디렉토리를 기준으로 변경 사항 체크
-        auto_bump_if_modified(os.path.dirname(os.path.abspath(__file__)))
-        print("DEBUG: Version check complete.", flush=True)
-    except Exception as e:
-        print(f"DEBUG: Auto version check failed: {e}", flush=True)
-
+    # 개발 실행 시에만: 코드 변경 감지 → 패치 버전 자동 증가 (설치본에서는 하지 않음)
+    if not getattr(sys, "frozen", False):
+        try:
+            from utils.version_manager import auto_bump_if_modified
+            auto_bump_if_modified(os.path.dirname(os.path.abspath(__file__)))
+        except Exception as e:
+            print(f"DEBUG: Auto version check failed: {e}", flush=True)
     main()

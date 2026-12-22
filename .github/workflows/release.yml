@@ -1,0 +1,92 @@
+# 버전 태그(v1.2.3)를 올리면 Windows 설치파일을 만들어
+# 공개 저장소 mOOnster-Git/MeariCut-releases 의 Releases 에 등록 (코드 저장소는 비공개 유지)
+# → 설치된 메아리컷이 실행 시 새 버전을 감지해 업데이트 안내
+# 필요: 저장소 Secrets 의 RELEASES_TOKEN (MeariCut-releases Contents 쓰기 권한)
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"  # 한글 출력 (콘솔 cp1252 오류 방지)
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: 태그와 version.py 일치 확인
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path version.py -Pattern 'VERSION = "(.+)"').Matches[0].Groups[1].Value
+          if ("v$v" -ne "${{ github.ref_name }}") { throw "태그(${{ github.ref_name }})와 version.py(v$v)가 다릅니다." }
+
+      - name: 패키지 설치
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: 스모크 테스트 (음성 인식·저장)
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Speech
+          $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          $s.SetOutputToWaveFile("$env:RUNNER_TEMP\voice.wav")
+          $s.Speak("Hello everyone. Okay, start. Now we sing a song together. Start. Thank you.")
+          $s.Dispose()
+          $ff = python -c "import imageio_ffmpeg as i; print(i.get_ffmpeg_exe())"
+          & $ff -hide_banner -loglevel error -y -f lavfi -i "color=c=blue:s=640x360:r=30" -i "$env:RUNNER_TEMP\voice.wav" -shortest -c:v libx264 -c:a aac "$env:RUNNER_TEMP\voice.mp4"
+          python tests/smoke_test.py "$env:RUNNER_TEMP\voice.mp4"
+
+      - name: Inno Setup 준비
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+
+      - name: 빌드
+        run: python build_exe.py
+
+      - name: 릴리스 토큰 확인
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          T: ${{ secrets.RELEASES_TOKEN }}
+        run: if (-not $env:T) { throw "저장소 Secrets 에 RELEASES_TOKEN 이 없습니다. README '배포' 참고" }
+
+      - name: 릴리스 등록
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: mOOnster-Git/MeariCut-releases
+          token: ${{ secrets.RELEASES_TOKEN }}
+          tag_name: ${{ github.ref_name }}
+          name: 메아리컷 ${{ github.ref_name }}
+          body: |
+            메아리컷 ${{ github.ref_name }} 설치파일
+            - 처음 설치: MeariCut_Setup_*.exe 내려받아 실행
+            - 이미 설치했다면: 프로그램을 켜면 업데이트 안내가 뜹니다
+          files: dist/installer/*.exe
+
+      - name: 설치파일 크기
+        shell: pwsh
+        run: Get-ChildItem dist/installer/*.exe | ForEach-Object { "{0}  {1:N0} MB" -f $_.Name, ($_.Length / 1MB) }
+
+      - name: 태그 외 실행 시 결과물 보관
+        if: "!startsWith(github.ref, 'refs/tags/v')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: MeariCut-Setup
+          path: dist/installer/*.exe
+          retention-days: 7
