@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<query id="getPcs" action="select">
+	<tables>
+		<table name="moonster_mearicut_pc" />
+	</tables>
+	<columns>
+		<column name="*" />
+	</columns>
+	<navigation>
+		<index var="sort_index" default="last_check" order="desc" />
+		<list_count var="list_count" default="300" />
+	</navigation>
+</query>

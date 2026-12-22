@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<module version="0.2">
+	<title xml:lang="ko">메아리컷 실행</title>
+	<title xml:lang="en">MeariCut Launcher</title>
+	<description xml:lang="ko">로그인한 회원이 '메아리컷 실행' 버튼으로 PC 의 메아리컷을 엽니다. 회원 그룹, 만료일, PC 대수로 사용을 제한합니다. 영상은 서버로 올라오지 않습니다.</description>
+	<description xml:lang="en">Launches the MeariCut desktop app for signed-in members and controls who may use it.</description>
+	<version>0.1.0</version>
+	<date>2026-12-23</date>
+	<category>service</category>
+	<author email_address="" link="https://moonster.kr">
+		<name xml:lang="ko">mOOnster</name>
+		<name xml:lang="en">mOOnster</name>
+	</author>
+</module>

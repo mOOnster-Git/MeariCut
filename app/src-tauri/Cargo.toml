@@ -1,0 +1,23 @@
+[package]
+name = "mearicut"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+description = "메아리컷: 찾을 말을 알아듣고 영상을 잘라 주는 프로그램"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+mearicut-engine = { path = "../engine" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-deep-link = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "zip"] }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

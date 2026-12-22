@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<query id="updatePcBlocked" action="update">
+	<tables>
+		<table name="moonster_mearicut_pc" />
+	</tables>
+	<columns>
+		<column name="blocked" var="blocked" notnull="notnull" />
+	</columns>
+	<conditions>
+		<condition operation="equal" column="pc_srl" var="pc_srl" filter="number" notnull="notnull" />
+	</conditions>
+</query>

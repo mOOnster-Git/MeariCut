@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<query id="getTicket" action="select">
+	<tables>
+		<table name="moonster_mearicut_ticket" />
+	</tables>
+	<columns>
+		<column name="*" />
+	</columns>
+	<conditions>
+		<condition operation="equal" column="ticket_hash" var="ticket_hash" notnull="notnull" />
+	</conditions>
+</query>

@@ -1,0 +1,165 @@
+# 새 메아리컷(app/) Windows 설치파일
+# - PR: 시험하고 설치파일을 만들어 Artifacts 에 7일 보관
+# - 태그 app-v2.0.1: 공개 저장소 MeariCut-releases 의 mearicut2 릴리스에 등록 → 설치된 앱에 업데이트 안내
+# 등록에 필요한 Secrets: RELEASES_TOKEN (MeariCut-releases Contents 쓰기), TAURI_SIGNING_PRIVATE_KEY (업데이트 서명)
+name: App
+
+on:
+  push:
+    tags: ["app-v*"]
+  workflow_dispatch:
+  pull_request:
+    paths: ["app/**", ".github/workflows/app.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: pwsh
+    working-directory: app
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      PYTHONUTF8: "1"
+      SAMPLE: ${{ github.workspace }}\시험 영상
+      RELEASE: ${{ startsWith(github.ref, 'refs/tags/app-v') }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 태그와 버전, Secrets 확인
+        if: env.RELEASE == 'true'
+        env:
+          TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          $v = (Select-String Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ("app-v$v" -ne "${{ github.ref_name }}") { throw "태그(${{ github.ref_name }})와 app/Cargo.toml 버전($v)이 다릅니다" }
+          if (-not $env:TOKEN) { throw "Secrets 에 RELEASES_TOKEN 이 없습니다" }
+          if (-not $env:KEY) { throw "Secrets 에 TAURI_SIGNING_PRIVATE_KEY 가 없습니다" }
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app
+      - name: 준비
+        run: |
+          npm ci
+          python scripts/get_ffmpeg.py
+          pip install --quiet edge-tts gTTS
+
+      - name: 화면 계산 시험
+        run: npm run test:ui
+      - name: 엔진 시험
+        run: |
+          $env:MEARICUT_FFMPEG = (Resolve-Path src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe).Path
+          cargo test --release -p mearicut-engine
+
+      - name: 한국어 시험 영상
+        run: python tests/sample.py src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe $env:SAMPLE
+
+      # 시험용 홈페이지(내 컴퓨터)를 믿도록 빌드해서 진짜 앱을 끝까지 써 본다
+      - name: 앱 시험
+        env:
+          MEARICUT_SITE: http://127.0.0.1:8088
+        run: |
+          npx tauri build --no-bundle
+          node ui-tests/windows.mjs target/release/MeariCut2.exe "$env:SAMPLE\sample.mp4" "$env:SAMPLE\화면"
+
+      - name: 인식과 자르기 정확도
+        if: "!cancelled()"
+        run: |
+          # 한글 폴더에 둔 모델도 읽어야 함 (Windows 사용자 이름이 한글인 PC)
+          New-Item -ItemType Directory "$env:SAMPLE\모델" -Force | Out-Null
+          Copy-Item "$env:LOCALAPPDATA\kr.moonster.mearicut\models\*.bin" "$env:SAMPLE\모델" -ErrorAction SilentlyContinue
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          cargo run --release -p mearicut-engine --example analyze -- src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe "$env:SAMPLE\모델" "$env:SAMPLE\sample.mp4" "$env:SAMPLE\cut.mp4" 시작 하나둘셋 둘셋 | Tee-Object "$env:SAMPLE\analyze.txt"
+          if ($LASTEXITCODE) { throw "analyze 실패" }
+          Get-ChildItem "$env:SAMPLE\모델" | Get-FileHash
+          python tests/check.py "$env:SAMPLE\truth.json" "$env:SAMPLE\analyze.txt"
+
+      - name: 설치파일
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        run: |
+          if ($env:TAURI_SIGNING_PRIVATE_KEY) { npx tauri build }
+          else {
+            '{"bundle":{"createUpdaterArtifacts":false}}' | Out-File unsigned.json
+            npx tauri build --config unsigned.json
+          }
+          if ($LASTEXITCODE) { throw "빌드 실패" }
+          New-Item -ItemType Directory out -Force | Out-Null
+          Copy-Item target/release/bundle/nsis/*-setup.exe out/MeariCut2_Setup.exe
+          Get-Item out/*, target/release/MeariCut2.exe | ForEach-Object { "{0}  {1:N1}MB" -f $_.Name, ($_.Length / 1MB) }
+
+      - name: 설치해 보기
+        run: |
+          Start-Process out/MeariCut2_Setup.exe -ArgumentList /S -Wait
+          $command = (Get-ItemProperty 'HKCU:\Software\Classes\mearicut\shell\open\command').'(default)'
+          "실행 링크: $command"
+          $exe = [regex]::Match($command, '"(.+?\.exe)"').Groups[1].Value
+          Get-ChildItem (Split-Path $exe) | Format-Table Name, Length
+          & (Join-Path (Split-Path $exe) ffmpeg.exe) -version | Select-Object -First 1
+          # 아무것도 깔리지 않은 PC 에서도 켜지려면 Windows 에 들어 있는 DLL 만 써야 함
+          $dumpbin = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -find 'VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe' | Select-Object -First 1
+          $dll = & $dumpbin /nologo /dependents $exe | Select-String '^\s+(\S+\.dll)$' | ForEach-Object { $_.Matches[0].Groups[1].Value }
+          $dll -join ' '
+          if ($dll -match 'vcruntime|msvcp|vcomp') { throw "따로 설치해야 하는 DLL 을 씀" }
+          # 링크로 켜지는지
+          Start-Process "mearicut://launch?ticket=$('0' * 48)"
+          Start-Sleep 8
+          $running = Get-Process MeariCut2 -ErrorAction SilentlyContinue
+          if (-not $running) { throw "실행 링크로 켜지지 않음" }
+          $running | Stop-Process
+          # 지우기
+          Start-Process (Join-Path (Split-Path $exe) uninstall.exe) -ArgumentList /S -Wait
+          Start-Sleep 3
+          if (Test-Path 'HKCU:\Software\Classes\mearicut') { throw "지운 뒤에도 실행 링크가 남음" }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MeariCut2-Setup
+          path: app/out/MeariCut2_Setup.exe
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-result
+          path: |
+            시험 영상/화면
+            시험 영상/*.txt
+            시험 영상/*.json
+            시험 영상/*.mp4
+          retention-days: 7
+
+      - name: 공개 저장소에 등록
+        if: env.RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          $repo = 'mOOnster-Git/MeariCut-releases'
+          $url = "https://github.com/$repo/releases/download/mearicut2"
+          @{
+            version   = "${{ github.ref_name }}".Substring(5)
+            pub_date  = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+            platforms = @{ 'windows-x86_64' = @{ url = "$url/MeariCut2_Setup.exe"; signature = (Get-Content (Get-Item target/release/bundle/nsis/*-setup.exe.sig) -Raw) } }
+          } | ConvertTo-Json -Depth 5 | Out-File out/latest.json -Encoding utf8NoBOM
+          gh release view mearicut2 -R $repo *> $null
+          if ($LASTEXITCODE) { gh release create mearicut2 -R $repo --latest=false --title "메아리컷 2" --notes "MeariCut2_Setup.exe 를 받아 설치한 뒤, 홈페이지에 로그인해서 실행하세요." }
+          # 모델은 한 번만
+          $have = gh release view mearicut2 -R $repo --json assets --jq '.assets[].name'
+          if ($have -notcontains 'ggml-small-q5_1.bin') { gh release upload mearicut2 -R $repo "$env:SAMPLE\모델\ggml-small-q5_1.bin" }
+          gh release upload mearicut2 -R $repo out/MeariCut2_Setup.exe --clobber
+          if ($LASTEXITCODE) { throw "올리기 실패" }
+          gh release upload mearicut2 -R $repo out/latest.json --clobber
+          if ($LASTEXITCODE) { throw "올리기 실패" }

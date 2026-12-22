@@ -1,0 +1,57 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "메아리컷 2",
+  "mainBinaryName": "MeariCut2",
+  "identifier": "kr.moonster.mearicut",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "메아리컷",
+        "width": 1280,
+        "height": 860,
+        "minWidth": 980,
+        "minHeight": 640,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' asset: http://asset.localhost; connect-src 'self' ipc: http://ipc.localhost",
+      "assetProtocol": { "enable": true, "scope": [] }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "mOOnster",
+    "homepage": "https://moonster.kr/mearicut",
+    "copyright": "mOOnster",
+    "category": "Video",
+    "shortDescription": "찾을 말을 알아듣고 영상을 잘라 주는 프로그램",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "externalBin": ["binaries/ffmpeg"],
+    "resources": { "../THIRD_PARTY.txt": "오픈소스 안내.txt" },
+    "createUpdaterArtifacts": true,
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Korean"],
+        "displayLanguageSelector": false,
+        "compression": "lzma"
+      }
+    }
+  },
+  "plugins": {
+    "deep-link": { "desktop": { "schemes": ["mearicut"] } },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDA2NjU3MEUxQkNGNTMzMTEKUldRUk0vVzg0WEJsQnNlMC9WWncydFR2MDMxZ0VBS1Z0Q2c3d0cwOFppQUcvOFFtcGN6eVIzMy8K",
+      "endpoints": ["https://github.com/mOOnster-Git/MeariCut-releases/releases/download/mearicut2/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
+  }
+}

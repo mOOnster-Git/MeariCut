@@ -1,0 +1,149 @@
+@version(2)
+
+<div class="x_page-header">
+	<h1>메아리컷 실행 <small>{{ $mrc_version }}</small></h1>
+</div>
+@if (!empty($XE_VALIDATOR_MESSAGE))
+<div class="message {{ $XE_VALIDATOR_MESSAGE_TYPE }}"><p>{{ $XE_VALIDATOR_MESSAGE }}</p></div>
+@endif
+<p>회원이 들어올 페이지: <a href="{{ $mrc_page }}" target="_blank" rel="noopener">{{ $mrc_page }}</a></p>
+
+<form class="x_form-horizontal" action="./" method="post">
+	@csrf
+	<input type="hidden" name="module" value="moonster_mearicut" />
+	<input type="hidden" name="act" value="procMoonster_mearicutAdminSaveConfig" />
+	<section class="section">
+		<h1>사용 제한</h1>
+		<div class="x_control-group">
+			<label class="x_control-label">메아리컷 사용</label>
+			<div class="x_controls">
+				<label><input type="checkbox" name="enabled" value="Y" @checked($mrc_config->enabled) /> 켜 두기</label>
+				<p class="x_help-block">끄면 모든 회원의 실행이 막힙니다. 이미 켜 둔 앱도 1시간 안에 잠깁니다.</p>
+			</div>
+		</div>
+		<div class="x_control-group">
+			<label class="x_control-label">쓸 수 있는 회원 그룹</label>
+			<div class="x_controls">
+				<input type="hidden" name="groups[]" value="0" />
+				@foreach ($mrc_groups as $group)
+				<label class="x_inline"><input type="checkbox" name="groups[]" value="{{ $group->group_srl }}" @checked(in_array((int)$group->group_srl, $mrc_config->groups, true)) /> {{ $group->title }}</label>
+				@endforeach
+				<p class="x_help-block">하나도 고르지 않으면 최고관리자와 아래에서 따로 허용한 회원만 쓸 수 있습니다.</p>
+			</div>
+		</div>
+		<div class="x_control-group">
+			<label class="x_control-label" for="mrc_pc_limit">회원 한 명의 PC 수</label>
+			<div class="x_controls">
+				<input type="number" id="mrc_pc_limit" name="pc_limit" value="{{ $mrc_config->pc_limit }}" min="0" max="100" style="width:80px" /> 대
+				<p class="x_help-block">0이면 제한하지 않습니다.</p>
+			</div>
+		</div>
+		<div class="x_control-group">
+			<label class="x_control-label" for="mrc_pass_hours">한 번 확인으로 쓰는 시간</label>
+			<div class="x_controls">
+				<input type="number" id="mrc_pass_hours" name="pass_hours" value="{{ $mrc_config->pass_hours }}" min="0" max="720" style="width:80px" /> 시간
+				<p class="x_help-block">이 시간 동안은 인터넷이 없어도 쓸 수 있습니다. 인터넷이 되면 켤 때마다 다시 확인하므로 차단은 바로 적용됩니다.</p>
+			</div>
+		</div>
+		<div class="x_control-group">
+			<label class="x_control-label">PC 아이콘으로 바로 열기</label>
+			<div class="x_controls">
+				<label><input type="checkbox" name="direct_open" value="Y" @checked($mrc_config->direct_open) /> 허용</label>
+				<p class="x_help-block">꺼 두면 위의 시간이 지난 뒤에는 홈페이지에서 '메아리컷 실행'을 눌러야 열립니다.</p>
+			</div>
+		</div>
+		<div class="x_control-group">
+			<label class="x_control-label" for="mrc_url">설치파일 주소</label>
+			<div class="x_controls">
+				<input type="url" id="mrc_url" name="download_url" value="{{ $mrc_config->download_url }}" style="width:90%" />
+				<p class="x_help-block">비워 두면 기본 주소를 씁니다: {{ $mrc_default_url }}</p>
+			</div>
+		</div>
+	</section>
+	<div class="btnArea x_clearfix">
+		<button type="submit" class="x_btn x_btn-primary x_pull-right">저장</button>
+	</div>
+</form>
+
+<section class="section" id="members">
+	<h1>회원별 설정</h1>
+	<p class="x_help-block">그룹과 다르게 다룰 회원만 적습니다. 같은 회원을 다시 저장하면 새 값으로 바뀝니다.</p>
+	<form action="./" method="post" class="x_form-inline" style="margin:12px 0">
+		@csrf
+		<input type="hidden" name="module" value="moonster_mearicut" />
+		<input type="hidden" name="act" value="procMoonster_mearicutAdminSaveMember" />
+		<input type="text" name="who" placeholder="아이디 또는 이메일" aria-label="아이디 또는 이메일" required />
+		<select name="rule" aria-label="사용 규칙" style="width:auto">
+			<option value="group">그룹 설정대로</option>
+			<option value="allow">이 회원 허용</option>
+			<option value="block">이 회원 차단</option>
+		</select>
+		<label>만료일 <input type="date" name="expire_date" /></label>
+		<label>PC <input type="number" name="pc_limit" value="0" min="0" max="100" style="width:64px" title="0이면 위의 기본 대수" /> 대 (0은 기본)</label>
+		<input type="text" name="memo" placeholder="메모" aria-label="메모" maxlength="200" />
+		<button type="submit" class="x_btn">저장</button>
+	</form>
+	<table class="x_table x_table-striped">
+		<thead><tr><th>회원</th><th>규칙</th><th>만료일</th><th>PC</th><th>메모</th><th></th></tr></thead>
+		<tbody>
+		@foreach ($mrc_members as $row)
+			<tr>
+				<td>{{ $mrc_names[$row->member_srl] }}</td>
+				<td>{{ ['group' => '그룹 설정대로', 'allow' => '허용', 'block' => '차단'][$row->rule] ?? '' }}</td>
+				<td>{{ $row->expire_date ? zdate($row->expire_date, 'Y-m-d') : '없음' }}@if ($row->expire_date && $row->expire_date < date('Ymd')) (끝남)@endif</td>
+				<td>{{ $row->pc_limit ? $row->pc_limit . '대' : '기본' }}</td>
+				<td>{{ $row->memo }}</td>
+				<td>
+					<form action="./" method="post">
+						@csrf
+						<input type="hidden" name="module" value="moonster_mearicut" />
+						<input type="hidden" name="act" value="procMoonster_mearicutAdminDeleteMember" />
+						<input type="hidden" name="target_srl" value="{{ $row->member_srl }}" />
+						<button type="submit" class="x_btn x_btn-small">지우기</button>
+					</form>
+				</td>
+			</tr>
+		@endforeach
+		@if (!count($mrc_members))
+			<tr><td colspan="6">따로 정한 회원이 없습니다.</td></tr>
+		@endif
+		</tbody>
+	</table>
+</section>
+
+<section class="section" id="pcs">
+	<h1>등록된 PC</h1>
+	<p class="x_help-block">회원이 PC를 바꿨으면 예전 PC를 지우세요. 지운 PC는 홈페이지에서 실행하면 다시 등록되고, 막은 PC는 풀 때까지 쓸 수 없습니다.</p>
+	<table class="x_table x_table-striped">
+		<thead><tr><th>회원</th><th>PC 이름</th><th>버전</th><th>처음 등록</th><th>마지막 확인</th><th>IP</th><th></th></tr></thead>
+		<tbody>
+		@foreach ($mrc_pcs as $row)
+			<tr>
+				<td>{{ $mrc_names[$row->member_srl] }}</td>
+				<td>{{ $row->pc_name }}@if ($row->blocked === 'Y') (막음)@endif</td>
+				<td>{{ $row->app_version }}</td>
+				<td>{{ zdate($row->regdate, 'Y-m-d H:i') }}</td>
+				<td>{{ zdate($row->last_check, 'Y-m-d H:i') }}</td>
+				<td>{{ $row->ip }}</td>
+				<td>
+					<form action="./" method="post">
+						@csrf
+						<input type="hidden" name="module" value="moonster_mearicut" />
+						<input type="hidden" name="act" value="procMoonster_mearicutAdminPc" />
+						<input type="hidden" name="pc_srl" value="{{ $row->pc_srl }}" />
+						@if ($row->blocked === 'Y')
+						<button type="submit" class="x_btn x_btn-small" name="do" value="allow">풀기</button>
+						@else
+						<button type="submit" class="x_btn x_btn-small" name="do" value="block">막기</button>
+						@endif
+						<button type="submit" class="x_btn x_btn-small" name="do" value="delete" onclick="return confirm('이 PC를 지울까요?')">지우기</button>
+					</form>
+				</td>
+			</tr>
+		@endforeach
+		@if (!count($mrc_pcs))
+			<tr><td colspan="7">아직 등록된 PC가 없습니다.</td></tr>
+		@endif
+		</tbody>
+	</table>
+</section>

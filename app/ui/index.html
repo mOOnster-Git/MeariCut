@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>메아리컷</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+	<span class="logo">메아리컷</span>
+	<span class="top-file" data-view="work edit"><strong id="file_name"></strong> <span class="sub" id="file_length"></span></span>
+	<span class="grow"></span>
+	<span class="top-group" data-view="open">
+		<strong id="member"></strong>
+		<span class="top-update" id="update" hidden><span class="sub" id="update_text"></span><button type="button" class="btn" id="update_go">지금 업데이트</button></span>
+	</span>
+	<span class="top-group" data-view="edit">
+		<button type="button" class="btn quiet" id="undo">되돌리기</button>
+		<button type="button" class="btn" id="open_other">다른 영상 열기</button>
+		<button type="button" class="btn main" id="save_open">영상 저장</button>
+	</span>
+</header>
+
+<main class="center" data-view="wait">
+	<p class="big" role="status">회원 확인 중이에요</p>
+</main>
+
+<main class="center" data-view="lock">
+	<h1 class="title">홈페이지에서 실행해 주세요</h1>
+	<p class="big" id="lock_text" role="alert"></p>
+	<button type="button" class="btn main large" id="home">홈페이지 열기</button>
+</main>
+
+<main class="center" data-view="engine">
+	<h1 id="engine_title" class="title">음성 엔진을 받고 있어요</h1>
+	<p class="big">처음 한 번만 받아요. 다음부터는 바로 열려요.</p>
+	<div class="bar" role="progressbar" aria-label="내려받기" aria-valuemin="0" aria-valuemax="100" id="engine_bar"><span></span></div>
+	<p class="big number" id="engine_text" role="status"></p>
+	<button type="button" class="btn main large" id="engine_retry" hidden>다시 받기</button>
+</main>
+
+<main class="open" data-view="open">
+	<button type="button" class="drop" id="pick">
+		<svg width="300" height="104" viewBox="0 0 300 104" aria-hidden="true"><rect x="0" y="14" width="112" height="56" rx="6" fill="#8FD0C1"/><rect x="118" y="36" width="58" height="56" rx="6" fill="#FFB9A6" transform="rotate(5 147 64)"/><rect x="182" y="14" width="118" height="56" rx="6" fill="#8FD0C1"/><path d="M26 32v20M38 24v36M50 34v16M62 28v28M74 36v12M86 26v32M196 34v16M208 26v32M220 36v12M232 22v40M244 32v20M256 28v28M268 36v12M280 32v20" stroke="#00695C" stroke-width="5" stroke-linecap="round"/><path d="M132 60v14M144 54v24M156 60v14" stroke="#B23B20" stroke-width="5" stroke-linecap="round"/></svg>
+		<span class="drop-title">영상을 여기에 끌어다 놓으세요</span>
+		<span class="drop-sub">놓으면 바로 자를 곳을 찾기 시작해요</span>
+		<span class="drop-btn">영상 고르기</span>
+		<span class="sub">mp4, mov, avi, mkv</span>
+	</button>
+	<section class="card side">
+		<h1>이런 말을 찾아 잘라요</h1>
+		<div class="chips" data-words></div>
+		<form class="add" data-add>
+			<input aria-label="찾을 말 추가" placeholder="예: 생일 축하해" maxlength="20">
+			<button class="btn soft">추가</button>
+		</form>
+		<h2>최근 영상</h2>
+		<div class="recent" id="recent"></div>
+	</section>
+</main>
+<footer class="foot" data-view="open">
+	<span class="grow">영상은 이 컴퓨터 안에서만 처리해요. 인터넷으로 보내지 않아요.</span>
+	<span>만든 사람 mOOnster <span id="version"></span></span>
+	<button type="button" class="btn toss" data-qr="toss">Toss 후원</button>
+	<button type="button" class="btn kakao" data-qr="kakao">Kakao 후원</button>
+</footer>
+
+<main class="center" data-view="work">
+	<h1 class="title">자를 곳을 찾고 있어요</h1>
+	<div class="bar tall" role="progressbar" aria-label="자를 곳 찾기" aria-valuemin="0" aria-valuemax="100" id="work_bar"><span></span></div>
+	<p class="big" role="status"><span id="work_text"></span> <span class="number" id="work_pct"></span></p>
+	<p>찾는 동안 다른 일을 하셔도 돼요. 끝나면 작업 표시줄에서 알려 드릴게요.</p>
+	<button type="button" class="btn large" id="work_stop">그만두기</button>
+</main>
+
+<main class="edit" data-view="edit">
+	<section class="card preview" aria-label="미리보기">
+		<div class="screen">
+			<video id="video" preload="auto" playsinline></video>
+			<p class="screen-note" id="preview_note" role="status" hidden></p>
+			<p class="said" id="said" hidden></p>
+		</div>
+		<div class="controls">
+			<button type="button" class="play" id="play" aria-label="재생"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5 2.5v15L17.5 10z"/></svg></button>
+			<strong class="number" id="clock"></strong>
+			<label><input type="checkbox" id="skip" checked>잘린 곳 건너뛰고 보기</label>
+			<span class="grow"></span>
+			<label>저장할 소리 크기 <input type="range" id="volume" min="0" max="200" step="5" value="100"><strong class="number" id="volume_text">100%</strong></label>
+		</div>
+	</section>
+	<section class="card list">
+		<h1>찾을 말</h1>
+		<div class="chips" data-words></div>
+		<form class="add" data-add>
+			<input aria-label="찾을 말 추가" placeholder="예: 생일 축하해" maxlength="20">
+			<button class="btn soft">더 찾기</button>
+		</form>
+		<h2><span id="count"></span> <span class="maybe-count" id="maybe_count"></span></h2>
+		<div class="rows" id="rows" tabindex="0" role="region" aria-label="찾은 곳 목록"></div>
+	</section>
+</main>
+<section class="time" data-view="edit" aria-label="타임라인">
+	<div class="time-head">
+		<strong class="time-title">완성 영상 <span class="number" id="out_length"></span></strong>
+		<span id="cut_text"></span>
+		<span class="grow"></span>
+		<span class="sub">더 자르고 싶은 곳은 띠 위에서 드래그하세요</span>
+	</div>
+	<div class="tabs" id="tabs"></div>
+	<div class="track" id="track"><div id="pieces"></div><div class="drag" id="drag" hidden></div><div class="head" id="head"></div></div>
+	<div class="ticks" id="ticks"></div>
+</section>
+
+<dialog id="save" aria-labelledby="save_title">
+	<form id="save_ask">
+		<h2 class="title" id="save_title">저장하기</h2>
+		<label class="field">파일 이름<span class="name"><input id="save_name" required maxlength="120"><span>.mp4</span></span></label>
+		<div class="row"><span class="grow"><strong>저장할 곳</strong><br><span class="sub" id="save_dir"></span></span><button type="button" class="btn" id="save_pick">바꾸기</button></div>
+		<fieldset class="modes">
+			<legend>저장 방식</legend>
+			<label><input type="radio" name="mode" value="exact" checked><strong>정확하게</strong><span>자른 지점이 딱 맞아요. 시간이 더 걸려요.</span></label>
+			<label><input type="radio" name="mode" value="fast"><strong>빠르게</strong><span>화질은 그대로예요. 자른 지점이 1초쯤 어긋날 수 있어요.</span></label>
+		</fieldset>
+		<p class="error" id="save_error" role="alert" hidden></p>
+		<div class="row end"><button type="button" class="btn quiet" id="save_cancel">취소</button><button class="btn main large">영상 저장</button></div>
+	</form>
+	<div id="save_work" hidden>
+		<h2 class="title">저장하고 있어요</h2>
+		<div class="bar" role="progressbar" aria-label="저장" aria-valuemin="0" aria-valuemax="100" id="save_bar"><span></span></div>
+		<p class="big number" id="save_pct" role="status"></p>
+		<div class="row end"><button type="button" class="btn" id="save_stop">그만두기</button></div>
+	</div>
+	<div id="save_done" hidden>
+		<h2 class="title" tabindex="-1">저장했어요</h2>
+		<p class="done-text"><strong id="done_name"></strong><br><span class="sub" id="done_text"></span></p>
+		<div class="row"><button type="button" class="btn main large grow" id="done_folder">저장한 폴더 열기</button><button type="button" class="btn large grow" id="done_next">다음 영상 열기</button></div>
+		<button type="button" class="btn quiet" id="done_back">편집 화면으로 돌아가기</button>
+	</div>
+</dialog>
+
+<dialog id="qr" aria-label="후원"><img id="qr_image" alt=""><button type="button" class="btn large" id="qr_close">닫기</button></dialog>
+<p class="toast" id="toast" role="alert" hidden></p>
+<div class="dropping" id="dropping" hidden>여기에 놓으면 이 영상을 열어요</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

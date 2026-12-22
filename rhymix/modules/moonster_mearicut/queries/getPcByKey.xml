@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<query id="getPcByKey" action="select">
+	<tables>
+		<table name="moonster_mearicut_pc" />
+	</tables>
+	<columns>
+		<column name="*" />
+	</columns>
+	<conditions>
+		<condition operation="equal" column="key_hash" var="key_hash" notnull="notnull" />
+	</conditions>
+</query>

@@ -1,0 +1,7 @@
+# 설치파일 하나로 어느 PC 에서나 켜지게: 재배포 패키지(vcruntime·vcomp) 없이 정적으로 묶음
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[env]
+# 빌드한 PC 의 CPU 가 아니라 2013년 이후 공통 명령(AVX2)에 맞춤
+GGML_NATIVE = "OFF"

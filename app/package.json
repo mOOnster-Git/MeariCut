@@ -1,0 +1,13 @@
+{
+  "name": "mearicut-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "tauri": "tauri",
+    "test:ui": "node --test ui-tests/*.test.js"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "playwright-core": "^1.66.1"
+  }
+}

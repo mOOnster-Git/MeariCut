@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<table name="moonster_mearicut_member">
+	<column name="member_srl" type="bigint" size="11" notnull="notnull" primary_key="primary_key" />
+	<column name="rule" type="varchar" size="10" notnull="notnull" default="group" />
+	<column name="expire_date" type="char" size="8" />
+	<column name="pc_limit" type="number" size="11" notnull="notnull" default="0" />
+	<column name="memo" type="varchar" size="250" />
+	<column name="regdate" type="char" size="14" notnull="notnull" index="idx_regdate" />
+</table>
