@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<query id="deleteTicket" action="delete">
-	<tables>
-		<table name="moonster_mearicut_ticket" />
-	</tables>
-	<conditions>
-		<condition operation="equal" column="ticket_hash" var="ticket_hash" notnull="notnull" />
-	</conditions>
-</query>

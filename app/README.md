@@ -19,7 +19,7 @@ PC 에 남는 것: `%LOCALAPPDATA%\kr.moonster.mearicut` (모델, 회원 확인)
 ## 사용 허가와 서명
 - 홈페이지가 허가(PC, 이름, 만료일, 발급 시각, 끝나는 시각)에 서명하고, 앱은 `engine/site.pub` 의 공개키로 확인한다. 서명이 없거나 틀리면 열지 않는다
 - 개인키는 모듈을 설치할 때 홈페이지 DB 에 한 번 만들어지고 암호화해 둔다. 밖으로 나오지 않는다
-- 공개키 넣기 (모듈을 사이트에 반영한 뒤 한 번): `https://moonster.kr/index.php?module=moonster_mearicut&act=dispMoonster_mearicutAppKey` 의 `public_key` 값을 `engine/site.pub` 에 적는다. 비어 있으면 배포 작업이 멈춘다
+- 공개키 넣기 (모듈을 사이트에 반영한 뒤 한 번): `https://works.moonster.kr/index.php?module=moonster_mearicut&act=dispMoonster_mearicutAppKey` 의 `public_key` 값을 `engine/site.pub` 에 적는다. 비어 있으면 배포 작업이 멈춘다
 - **홈페이지를 새로 설치해 키가 바뀌면** 새 공개키로 앱을 다시 배포해야 한다. DB 와 `files/config` 를 함께 백업하면 키가 유지된다
 - 막지 못하는 것: 프로그램 자체를 뜯어고치는 것, 인터넷을 끊고 PC 시계를 허가 시간 안에 묶어 두는 것
 
@@ -48,7 +48,7 @@ cargo test
 npm run test:ui
 npx tauri build --no-bundle      # target\release\MeariCut2.exe
 ```
-다른 홈페이지로 시험할 때는 빌드 전에 `MEARICUT_SITE=http://moonster.local:8894` 와 그 사이트의 `MEARICUT_PUBLIC_KEY` 를 정한다 (기본 https://moonster.kr).
+다른 홈페이지로 시험할 때는 빌드 전에 `MEARICUT_SITE=http://moonster.local:8894` 와 그 사이트의 `MEARICUT_PUBLIC_KEY` 를 정한다 (기본 https://works.moonster.kr).
 
 인식만 확인: `cargo run --release -p mearicut-engine --example analyze -- <ffmpeg> <모델 폴더> <영상> <저장할 파일> 시작 하나둘셋`
 

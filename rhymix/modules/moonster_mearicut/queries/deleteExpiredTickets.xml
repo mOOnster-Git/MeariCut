@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<query id="deleteExpiredTickets" action="delete">
-	<tables>
-		<table name="moonster_mearicut_ticket" />
-	</tables>
-	<conditions>
-		<condition operation="less" column="expire" var="before" notnull="notnull" />
-	</conditions>
-</query>

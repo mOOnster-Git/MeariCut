@@ -3,7 +3,7 @@
 ## 구성
 - 루트의 파이썬 코드: 1.x (지금 쓰는 버전). 태그 `v*` 로 배포.
 - `app/`: 2.x Windows 프로그램 (Tauri + whisper.cpp). 태그 `app-v*` 로 배포. 자세한 것은 `app/README.md`.
-- `rhymix/modules/moonster_mearicut/`: 라이믹스 모듈 원본. 고치면 `moonster-kr-site` 저장소의 같은 폴더에도 PR 로 넣어야 사이트에 반영된다.
+- 라이믹스 모듈 `moonster_mearicut` 의 원본은 웍스 저장소 `moonster-works-site` 의 `modules/moonster_mearicut/`. 여기에 사본을 두지 않는다. 앱이 확인하는 홈페이지는 https://works.moonster.kr (moonster.kr 은 링크만 소개하는 사이트라 모듈을 넣지 않음).
 
 ## 정해진 것
 - 라이믹스는 회원 로그인과 실행만. 음성 인식, 자르기, 저장은 PC 안에서 하고 영상을 인터넷으로 보내지 않는다.
@@ -16,5 +16,5 @@
 
 ## 고칠 때
 - 화면 문구는 한국어 존댓말, 짧게. 오류 문구에는 사용자가 할 일을 적는다.
-- 앱과 모듈이 주고받는 형식(`app/engine/src/license.rs` ↔ `controllers/App.php`)은 옛 앱도 계속 되게 바꾼다.
+- 앱과 모듈이 주고받는 형식(`app/engine/src/license.rs` ↔ 웍스의 `controllers/App.php`)은 옛 앱도 계속 되게 바꾼다.
 - PR 을 올리면 GitHub Actions 가 Windows 에서 한국어 영상으로 앱을 끝까지 시험한다. 실패하면 합치지 않는다.

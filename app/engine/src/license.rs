@@ -12,7 +12,7 @@ use sha2::{Digest, Sha256};
 /// 앱이 믿는 홈페이지. 실행 링크에 적힌 주소는 쓰지 않는다 (남의 사이트가 앱을 속이지 못하게)
 pub const SITE: &str = match option_env!("MEARICUT_SITE") {
     Some(site) => site,
-    None => "https://moonster.kr",
+    None => "https://works.moonster.kr",
 };
 /// 그 홈페이지의 서명 공개키 (16진수). site.pub 이 비어 있으면 앱은 열리지 않는다
 const PUBLIC_KEY: &str = match option_env!("MEARICUT_PUBLIC_KEY") {
