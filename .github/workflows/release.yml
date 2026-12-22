@@ -1,7 +1,7 @@
 # 버전 태그(v1.2.3)를 올리면 Windows 설치파일을 만들어
-# 공개 저장소 mOOnster-Git/MeariCut-releases 의 Releases 에 등록 (코드 저장소는 비공개 유지)
+# 공개 저장소 mOOnster-Git/moonster-mearicut-releases 의 Releases 에 등록 (코드 저장소는 비공개 유지)
 # → 설치된 메아리컷이 실행 시 새 버전을 감지해 업데이트 안내
-# 필요: 저장소 Secrets 의 RELEASES_TOKEN (MeariCut-releases Contents 쓰기 권한)
+# 필요: 저장소 Secrets 의 RELEASES_TOKEN (moonster-mearicut-releases Contents 쓰기 권한)
 name: Release
 
 on:
@@ -69,7 +69,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          repository: mOOnster-Git/MeariCut-releases
+          repository: mOOnster-Git/moonster-mearicut-releases
           token: ${{ secrets.RELEASES_TOKEN }}
           tag_name: ${{ github.ref_name }}
           name: 메아리컷 ${{ github.ref_name }}
