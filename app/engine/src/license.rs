@@ -263,7 +263,14 @@ mod tests {
         std::thread::spawn(move || {
             for stream in listener.incoming() {
                 let mut stream = stream.unwrap();
-                let _ = stream.read(&mut [0; 4096]);
+                // 요청을 끝까지 읽지 않고 닫으면 Windows 는 답까지 버린다
+                let (mut request, mut buffer) = (Vec::new(), [0; 4096]);
+                while !complete(&request) {
+                    match stream.read(&mut buffer) {
+                        Ok(n) if n > 0 => request.extend_from_slice(&buffer[..n]),
+                        _ => break,
+                    }
+                }
                 if let Some(body) = shared.lock().unwrap().clone() {
                     let status = if body.contains("true") { "200 OK" } else { "403 Forbidden" };
                     let _ = write!(stream, "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
@@ -273,6 +280,13 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("mearicut-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         Fake { license: License::with(&site, &dir, "pc", "2.0.0"), reply }
+    }
+
+    fn complete(request: &[u8]) -> bool {
+        let text = String::from_utf8_lossy(request).to_lowercase();
+        let Some((head, body)) = text.split_once("\r\n\r\n") else { return false };
+        let length = head.split("content-length:").nth(1).and_then(|v| v.lines().next()?.trim().parse().ok()).unwrap_or(0);
+        body.len() >= length
     }
 
     impl Fake {
