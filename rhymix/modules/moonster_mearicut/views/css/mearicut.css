@@ -1,13 +1,13 @@
 @import url("https://fonts.googleapis.com/css2?family=Jua&display=swap");
 /* 메아리컷 실행 (mOOnster). 선택자는 .mrc 아래만 */
-.mrc{--mrc-ink:#2B2413;--mrc-sub:#5D5433;--mrc-line:#B5A370;--mrc-brand:#00695C;--mrc-brand-dark:#004D43;--mrc-bg:#FFF3D6;--mrc-error:#9A2F17;
+.mrc{--mrc-ink:#12312C;--mrc-sub:#4C665F;--mrc-line:#7C9C93;--mrc-brand:#00695C;--mrc-brand-dark:#004D43;--mrc-bg:#DDEBE6;--mrc-error:#9A2F17;
 	display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;box-sizing:border-box;min-height:620px;padding:40px 20px 28px;border-radius:22px;background:var(--mrc-bg);color:var(--mrc-ink);font-size:16px;line-height:1.55;word-break:keep-all}
 .mrc *,.mrc *::before,.mrc *::after{box-sizing:border-box}
 .mrc [hidden]{display:none !important}
 .mrc h1,.mrc p,.mrc ol{margin:0}
 .mrc-card{width:100%;max-width:440px;padding:32px;border-radius:22px;background:#fff}
 .mrc-card-wide{max-width:720px}
-.mrc-title{font-family:Jua,sans-serif;font-weight:400;font-size:32px;line-height:1.25;color:var(--mrc-ink)}
+.mrc-title{font-family:Jua,sans-serif;font-weight:400;font-size:28px;line-height:1.25;color:var(--mrc-ink)}
 .mrc-title:focus{outline:none}
 .mrc-sub{color:var(--mrc-sub)}
 .mrc-card .mrc-sub{margin-top:10px}
@@ -26,13 +26,13 @@
 .mrc-art{width:min(330px,80%);height:auto}
 .mrc-name{font-family:Jua,sans-serif;font-weight:400;font-size:52px;line-height:1.2;color:var(--mrc-brand)}
 .mrc-btn-run{min-height:72px;padding:0 64px;border-radius:18px;font-size:24px}
-.mrc-hint{font-size:17px;color:#4A411F}
-.mrc-denied{max-width:460px;padding:18px 24px;border-radius:14px;background:#fff;font-size:18px;font-weight:600}
+.mrc-hint{font-size:18px;color:#3B564F}
+.mrc .mrc-denied{max-width:460px;padding:18px 24px;border-radius:14px;background:#fff;font-size:18px;font-weight:600}
 .mrc-error{color:var(--mrc-error);font-weight:600}
-.mrc-phone{display:none;max-width:320px;padding:16px 20px;border-radius:14px;background:#fff;font-weight:600}
+.mrc .mrc-phone{display:none;max-width:320px;padding:16px 20px;border-radius:14px;background:#fff;font-weight:600}
 .mrc-first{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 16px;margin-top:14px;padding:16px 24px;border-radius:14px;background:#fff}
 .mrc-steps{display:flex;flex-direction:column;gap:18px;margin:22px 0 26px !important;padding-left:24px;list-style:decimal}
-.mrc-steps li{padding-left:4px;font-size:17px}
+.mrc-steps li{padding-left:4px;font-size:18px}
 .mrc-steps strong,.mrc-steps span{display:block}
 .mrc-steps span{color:var(--mrc-sub);font-size:16px}
 .mrc-row{display:flex;flex-wrap:wrap;gap:12px}
@@ -45,6 +45,6 @@
 }
 /* 휴대폰·태블릿: PC 전용이라 실행 대신 안내 */
 @media (hover:none) and (pointer:coarse){
-	.mrc-phone{display:block}
+	.mrc .mrc-phone{display:block}
 	.mrc-btn-run,.mrc-hint,.mrc-first{display:none}
 }
