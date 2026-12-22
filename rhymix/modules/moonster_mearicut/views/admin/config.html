@@ -34,14 +34,14 @@
 		<div class="x_control-group">
 			<label class="x_control-label" for="mrc_pc_limit">회원 한 명의 PC 수</label>
 			<div class="x_controls">
-				<input type="number" id="mrc_pc_limit" name="pc_limit" value="{{ $mrc_config->pc_limit }}" min="0" max="100" style="width:80px" /> 대
+				<input type="number" id="mrc_pc_limit" name="pc_limit" value="{{ $mrc_config->pc_limit }}" min="0" max="100" required style="width:80px" /> 대
 				<p class="x_help-block">0이면 제한하지 않습니다.</p>
 			</div>
 		</div>
 		<div class="x_control-group">
 			<label class="x_control-label" for="mrc_pass_hours">한 번 확인으로 쓰는 시간</label>
 			<div class="x_controls">
-				<input type="number" id="mrc_pass_hours" name="pass_hours" value="{{ $mrc_config->pass_hours }}" min="0" max="720" style="width:80px" /> 시간
+				<input type="number" id="mrc_pass_hours" name="pass_hours" value="{{ $mrc_config->pass_hours }}" min="0" max="720" required style="width:80px" /> 시간
 				<p class="x_help-block">이 시간 동안은 인터넷이 없어도 쓸 수 있습니다. 인터넷이 되면 켤 때마다 다시 확인하므로 차단은 바로 적용됩니다.</p>
 			</div>
 		</div>

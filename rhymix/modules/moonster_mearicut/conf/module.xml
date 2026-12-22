@@ -17,6 +17,9 @@
 		<action name="procMoonster_mearicutAdminDeleteMember" class="Controllers\Admin" permission="root" method="POST" />
 		<action name="procMoonster_mearicutAdminPc" class="Controllers\Admin" permission="root" method="POST" />
 	</actions>
+	<eventHandlers>
+		<eventHandler after="member.deleteMember" class="Controllers\Events" method="afterDeleteMember" />
+	</eventHandlers>
 	<classes>
 		<class type="default" name="Controllers\Base" />
 		<class type="install" name="Controllers\Install" />

@@ -14,6 +14,8 @@ class Front extends Base
 {
 	public function dispMoonster_mearicutIndex()
 	{
+		// /mearicut 으로 바로 들어오면 act 가 비어 있어, moonster_hub 레이아웃이 모듈 화면 대신 사이트 첫 화면을 그린다
+		Context::set('act', $this->act);
 		$view = new \stdClass;
 		$view->logged = (bool)$this->user->member_srl;
 		$view->denied = '';
