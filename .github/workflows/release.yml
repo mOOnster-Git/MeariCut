@@ -1,5 +1,7 @@
-# 버전 태그(v1.2.3)를 올리면 Windows 설치파일을 만들어 GitHub Releases 에 등록
+# 버전 태그(v1.2.3)를 올리면 Windows 설치파일을 만들어
+# 공개 저장소 mOOnster-Git/MeariCut-releases 의 Releases 에 등록 (코드 저장소는 비공개 유지)
 # → 설치된 메아리컷이 실행 시 새 버전을 감지해 업데이트 안내
+# 필요: 저장소 Secrets 의 RELEASES_TOKEN (MeariCut-releases Contents 쓰기 권한)
 name: Release
 
 on:
@@ -9,7 +11,7 @@ on:
   pull_request:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -56,12 +58,26 @@ jobs:
       - name: 빌드
         run: python build_exe.py
 
+      - name: 릴리스 토큰 확인
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          T: ${{ secrets.RELEASES_TOKEN }}
+        run: if (-not $env:T) { throw "저장소 Secrets 에 RELEASES_TOKEN 이 없습니다. README '배포' 참고" }
+
       - name: 릴리스 등록
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          repository: mOOnster-Git/MeariCut-releases
+          token: ${{ secrets.RELEASES_TOKEN }}
+          tag_name: ${{ github.ref_name }}
+          name: 메아리컷 ${{ github.ref_name }}
+          body: |
+            메아리컷 ${{ github.ref_name }} 설치파일
+            - 처음 설치: MeariCut_Setup_*.exe 내려받아 실행
+            - 이미 설치했다면: 프로그램을 켜면 업데이트 안내가 뜹니다
           files: dist/installer/*.exe
-          generate_release_notes: true
 
       - name: 설치파일 크기
         shell: pwsh

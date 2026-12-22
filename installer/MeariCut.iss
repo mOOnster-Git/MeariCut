@@ -11,7 +11,7 @@ AppName=메아리컷
 AppVersion={#AppVersion}
 AppVerName=메아리컷 {#AppVersion}
 AppPublisher=mOOnster
-AppPublisherURL=https://github.com/mOOnster-Git/MeariCut
+AppPublisherURL=https://github.com/mOOnster-Git/MeariCut-releases
 ; 사용자 폴더에 설치 → 관리자 권한 없이 설치·업데이트
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\Programs\MeariCut

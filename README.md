@@ -14,7 +14,7 @@
 
 ## 📥 설치 (사용자)
 
-1. [Releases](https://github.com/mOOnster-Git/MeariCut/releases)에서 `MeariCut_Setup_x.x.x.exe` 내려받기
+1. [MeariCut-releases](https://github.com/mOOnster-Git/MeariCut-releases/releases/latest)에서 `MeariCut_Setup_x.x.x.exe` 내려받기
 2. 더블클릭 → 설치 (관리자 권한 불필요, 바탕화면 바로가기 생성)
 3. 새 버전이 나오면 프로그램 실행 시 **업데이트 안내창**이 뜸 → '예' 누르면 자동 설치 후 재실행
 
@@ -51,7 +51,10 @@ python main.py
    git tag v1.1.1
    git push origin v1.1.1
    ```
-3. GitHub Actions가 Windows 설치파일을 만들어 Releases에 등록 → 설치된 프로그램이 다음 실행 때 업데이트 안내
+3. GitHub Actions가 Windows 설치파일을 만들어 공개 저장소 `MeariCut-releases`의 Releases에 등록 → 설치된 프로그램이 다음 실행 때 업데이트 안내
+
+> 코드 저장소(MeariCut)는 비공개, 설치파일만 `MeariCut-releases`(공개)에 올림.
+> 필요 설정: MeariCut 저장소 Secrets에 `RELEASES_TOKEN` (MeariCut-releases에 Contents 쓰기 권한이 있는 토큰)
 
 로컬 빌드: `pip install pyinstaller` 후 `python build_exe.py` (Inno Setup 6 설치 시 설치파일까지 생성)
 

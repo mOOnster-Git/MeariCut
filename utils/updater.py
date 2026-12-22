@@ -1,6 +1,8 @@
 """
 자동 업데이트 확인 (GitHub Releases)
 
+- 코드 저장소(MeariCut)는 비공개, 설치파일만 공개 저장소(MeariCut-releases)에 올림
+
 - 실행 시 백그라운드로 최신 릴리스 확인 → 새 버전이면 안내창
 - '업데이트'를 누르면 설치파일(MeariCut_Setup_*.exe)을 받아 조용히 설치 후 자동 재실행
 - 설치된 exe(frozen)에서만 동작. 개발 실행 시 MEARICUT_UPDATE_CHECK=1 로 강제 가능
@@ -18,7 +20,8 @@ from PyQt6.QtWidgets import QMessageBox, QProgressDialog
 
 import version
 
-REPO = "mOOnster-Git/MeariCut"
+# 설치파일 전용 공개 저장소 (코드는 없음)
+REPO = "mOOnster-Git/MeariCut-releases"
 API_URL = f"https://api.github.com/repos/{REPO}/releases/latest"
 ASSET_PATTERN = re.compile(r"MeariCut_Setup.*\.exe$", re.I)
 
