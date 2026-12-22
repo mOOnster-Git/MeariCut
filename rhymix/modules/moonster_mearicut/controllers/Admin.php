@@ -8,6 +8,7 @@ use ModuleModel;
 use Rhymix\Modules\Moonster_mearicut\Models\Config;
 use Rhymix\Modules\Moonster_mearicut\Models\License;
 use Rhymix\Modules\Moonster_mearicut\Models\Pc;
+use Rhymix\Modules\Moonster_mearicut\Models\Sign;
 
 /**
  * 관리자: 사용 제한 설정, 회원별 설정, 등록된 PC
@@ -20,6 +21,7 @@ class Admin extends Base
 		Context::set('mrc_default_url', Config::DOWNLOAD_URL);
 		Context::set('mrc_groups', MemberModel::getGroups());
 		Context::set('mrc_version', ModuleModel::getModuleInfoXml('moonster_mearicut')->version ?? '');
+		Context::set('mrc_public_key', Sign::publicKey());
 		Context::set('mrc_page', getFullUrl('', 'mid', Install::MID));
 
 		$members = License::getList();

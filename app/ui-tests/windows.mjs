@@ -1,11 +1,12 @@
 // 진짜 앱을 처음부터 끝까지: 실행 링크 → 회원 확인 → 엔진 받기 → 영상 열기 → 자르기 → 저장
-// node windows.mjs <앱 exe> <시험 영상> <스크린샷 폴더>   (앱은 MEARICUT_SITE=http://127.0.0.1:8088, --config ui-tests/debug.mjs 결과로 빌드)
+// node windows.mjs <앱 exe> <시험 영상> <스크린샷 폴더>   (앱은 MEARICUT_SITE=http://127.0.0.1:8088, MEARICUT_PUBLIC_KEY=key.mjs 결과, --config debug.mjs 결과로 빌드)
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { mkdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
+import { signed } from './key.mjs';
 
 const [exe, sample, shots] = process.argv.slice(2);
 mkdirSync(shots, { recursive: true });
@@ -19,7 +20,9 @@ const site = createServer((request, response) => {
 	request.on('end', () => {
 		const form = new URLSearchParams(body);
 		asked.push([form.get('act'), form.get('ticket'), request.headers['x-mearicut-key']]);
-		const reply = blocked ? { ok: false, error: 'blocked', message: '사용이 중지된 회원이에요.' } : { ok: true, key: 'cd'.repeat(24), name: '김하늘', expire: '', pass_seconds: 86400, direct_open: false };
+		const now = Math.floor(Date.now() / 1000);
+		const pass = JSON.stringify({ nonce: form.get('nonce'), machine: form.get('machine'), name: '김하늘', expire: '', issued: now, until: now + 86400 });
+		const reply = blocked ? { ok: false, error: 'blocked', message: '사용이 중지된 회원이에요.' } : { ok: true, key: 'cd'.repeat(32), ...signed(pass) };
 		response.writeHead(blocked ? 403 : 200, { 'content-type': 'application/json' }).end(JSON.stringify(reply));
 	});
 }).listen(8088, '127.0.0.1');

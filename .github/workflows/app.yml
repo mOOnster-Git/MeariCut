@@ -69,6 +69,7 @@ jobs:
         env:
           MEARICUT_SITE: http://127.0.0.1:8088
         run: |
+          $env:MEARICUT_PUBLIC_KEY = node ui-tests/key.mjs
           node ui-tests/debug.mjs | Out-File debug.json
           npx tauri build --no-bundle --config debug.json
           if ($LASTEXITCODE) { throw "빌드 실패" }
@@ -118,6 +119,7 @@ jobs:
         run: |
           $v = (Select-String Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
           if ("app-v$v" -ne "${{ github.ref_name }}") { throw "태그(${{ github.ref_name }})와 app/Cargo.toml 버전($v)이 다릅니다" }
+          if ((Get-Content engine/site.pub -Raw) -notmatch '^04[0-9a-f]{128}\s*$') { throw "app/engine/site.pub 에 홈페이지의 공개키가 없습니다. 이대로 배포하면 아무도 열 수 없습니다" }
           if ($env:READY -ne 'true') { throw "Secrets 에 RELEASES_TOKEN 과 TAURI_SIGNING_PRIVATE_KEY 가 있어야 합니다" }
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7

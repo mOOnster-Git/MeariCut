@@ -12,7 +12,7 @@ class Pc
 	 *
 	 * @return array [키 또는 '', 거절 코드]
 	 */
-	public static function register(int $member_srl, int $limit, string $machine, string $name, string $version): array
+	public static function register(int $member_srl, int $limit, string $machine, string $name, string $version, int $pass_until): array
 	{
 		$pcs = self::getByMember($member_srl);
 		$key = bin2hex(random_bytes(32));
@@ -22,6 +22,7 @@ class Pc
 			'app_version' => $version,
 			'ip' => \RX_CLIENT_IP,
 			'last_check' => date('YmdHis'),
+			'pass_until' => $pass_until,
 		];
 		foreach ($pcs as $pc)
 		{
@@ -70,13 +71,14 @@ class Pc
 		return $output->toBool() ? (array)$output->data : [];
 	}
 
-	public static function touch(int $pc_srl, string $version): void
+	public static function touch(int $pc_srl, string $version, int $pass_until): void
 	{
 		executeQuery('moonster_mearicut.updatePcSeen', [
 			'pc_srl' => $pc_srl,
 			'app_version' => $version,
 			'ip' => \RX_CLIENT_IP,
 			'last_check' => date('YmdHis'),
+			'pass_until' => $pass_until,
 		]);
 	}
 

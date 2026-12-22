@@ -4,9 +4,10 @@ namespace Rhymix\Modules\Moonster_mearicut\Controllers;
 
 use ModuleController;
 use ModuleModel;
+use Rhymix\Modules\Moonster_mearicut\Models\Sign;
 
 /**
- * 설치: 회원이 들어올 페이지(/mearicut)를 자동으로 만든다. 테이블은 schemas 로 코어가 만든다
+ * 설치: 회원이 들어올 페이지(/mearicut)를 자동으로 만들고, 사용 허가에 서명할 키를 만든다. 테이블은 schemas 로 코어가 만든다
  */
 class Install extends Base
 {
@@ -14,17 +15,19 @@ class Install extends Base
 
 	public function moduleInstall()
 	{
-		return self::_createPage();
+		$output = self::_createPage();
+		return $output->toBool() ? Sign::createKey() : $output;
 	}
 
 	public function checkUpdate()
 	{
-		return !self::_hasPage() && !ModuleModel::isIDExists(self::MID);
+		return (!self::_hasPage() && !ModuleModel::isIDExists(self::MID)) || !Sign::hasKey();
 	}
 
 	public function moduleUpdate()
 	{
-		return self::_createPage();
+		$output = self::_createPage();
+		return $output->toBool() ? Sign::createKey() : $output;
 	}
 
 	public function recompileCache()

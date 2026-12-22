@@ -10,4 +10,5 @@
 	<column name="ip" type="varchar" size="60" />
 	<column name="regdate" type="char" size="14" notnull="notnull" index="idx_regdate" />
 	<column name="last_check" type="char" size="14" notnull="notnull" index="idx_last_check" />
+	<column name="pass_until" type="bigint" size="11" notnull="notnull" default="0" />
 </table>

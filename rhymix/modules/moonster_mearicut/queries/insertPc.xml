@@ -13,5 +13,6 @@
 		<column name="ip" var="ip" />
 		<column name="regdate" var="regdate" notnull="notnull" />
 		<column name="last_check" var="last_check" notnull="notnull" />
+		<column name="pass_until" var="pass_until" filter="number" notnull="notnull" />
 	</columns>
 </query>

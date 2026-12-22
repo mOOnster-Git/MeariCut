@@ -7,6 +7,7 @@
 		<column name="app_version" var="app_version" />
 		<column name="ip" var="ip" />
 		<column name="last_check" var="last_check" notnull="notnull" />
+		<column name="pass_until" var="pass_until" filter="number" notnull="notnull" />
 	</columns>
 	<conditions>
 		<condition operation="equal" column="pc_srl" var="pc_srl" filter="number" notnull="notnull" />

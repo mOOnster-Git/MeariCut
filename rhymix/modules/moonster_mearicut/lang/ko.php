@@ -18,5 +18,6 @@ $lang->deny_server = '서버에 문제가 있어요. 잠시 뒤 다시 눌러 �
 
 $lang->msg_bad_url = '설치파일 주소는 https:// 로 시작해야 합니다.';
 $lang->msg_bad_number = 'PC 수와 쓰는 시간을 숫자로 적어 주세요. PC 수를 제한하지 않으려면 0을 적습니다.';
+$lang->msg_no_sign_key = '사용 허가에 서명할 키를 만들지 못했습니다. 서버의 PHP openssl 설정을 확인해 주세요.';
 $lang->msg_no_member = '그 아이디나 이메일의 회원이 없습니다.';
 $lang->msg_bad_date = '만료일은 2027-12-31 처럼 적어 주세요.';

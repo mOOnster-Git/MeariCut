@@ -59,6 +59,17 @@
 				<p class="x_help-block">비워 두면 기본 주소를 씁니다: {{ $mrc_default_url }}</p>
 			</div>
 		</div>
+		<div class="x_control-group">
+			<label class="x_control-label">앱에 넣는 공개키</label>
+			<div class="x_controls">
+				@if ($mrc_public_key)
+				<code style="word-break:break-all">{{ $mrc_public_key }}</code>
+				<p class="x_help-block">앱이 이 홈페이지의 사용 허가만 믿게 하는 값입니다. 공개해도 됩니다.</p>
+				@else
+				<p>아직 없습니다. 관리자 첫 화면에서 메아리컷 실행 모듈을 업데이트해 주세요. 그 전에는 앱이 열리지 않습니다.</p>
+				@endif
+			</div>
+		</div>
 	</section>
 	<div class="btnArea x_clearfix">
 		<button type="submit" class="x_btn x_btn-primary x_pull-right">저장</button>
