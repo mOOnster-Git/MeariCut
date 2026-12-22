@@ -18,7 +18,7 @@ Tauri (MIT / Apache-2.0)
 Rust 라이브러리 ureq, serde, sha2, winreg 등 (MIT / Apache-2.0)
   전체 목록은 https://crates.io 에서 볼 수 있습니다.
 
-글꼴 Jua, IBM Plex Sans KR (SIL Open Font License 1.1)
+글꼴 Jua, Pretendard (SIL Open Font License 1.1)
   https://openfontlicense.org
 
 MIT License

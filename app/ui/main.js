@@ -339,7 +339,8 @@ function refresh() {
 }
 
 function drawRows() {
-	const label = { cut: '잘림', maybe: '자르기', keep: '남김' };
+	const label = { cut: '되살리기', maybe: '자르기', keep: '자르기' };
+	const tag = { cut: '잘림', maybe: '확인', keep: '남김' };
 	const maybes = doc.items.filter((x) => x.state === 'maybe');
 	$('count').textContent = '찾은 곳 ' + doc.items.length;
 	$('maybe_count').textContent = maybes.length ? maybes.length + '곳은 확인해 주세요' : '';
@@ -350,7 +351,7 @@ function drawRows() {
 		const state = el('button', { type: 'button', className: 'state', textContent: label[item.state], onclick: () => flip(item) });
 		state.dataset.item = item.id;
 		state.setAttribute('aria-label', clock(item.start) + ' ' + item.name + (item.state === 'cut' ? ', 잘림. 눌러서 남기기' : ', 눌러서 자르기'));
-		return el('div', { className: 'item ' + item.state }, at, el('div', { className: 'text' }, el('strong', { textContent: item.name }), el('span', { textContent: item.said, title: item.said })), state);
+		return el('div', { className: 'item ' + item.state }, at, el('div', { className: 'text' }, el('strong', { textContent: item.name }), el('span', { className: 'tag', textContent: tag[item.state] }), el('span', { className: 'said-text', textContent: item.said, title: item.said })), state);
 	}));
 	if (!doc.items.length) $('rows').append(el('p', { className: 'empty', textContent: '찾은 말이 없어요. 위에서 다른 말을 찾거나, 아래 띠에서 자를 곳을 드래그하세요.' }));
 	if (focus) $('rows').querySelector('[data-item="' + CSS.escape(focus) + '"]')?.focus();
@@ -378,16 +379,17 @@ function drawTimeline() {
 		box.innerHTML = '<svg viewBox="0 0 100 64" preserveAspectRatio="none" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" d="' + wave(p.start, p.end) + '"/></svg>';
 		return box;
 	}));
-	// 이름표는 앞 이름표와 겹치면 숨긴다 (목록에는 모두 있음)
+	// 이름표가 겹치면 하나만 보인다. 확인할 곳이 먼저 (목록에는 모두 있음)
 	$('tabs').replaceChildren(...doc.items.map((item) => {
-		const tab = el('button', { type: 'button', className: item.state, textContent: item.name, onclick: () => flip(item), tabIndex: -1 });
+		const tab = el('button', { type: 'button', className: item.state, textContent: item.name, title: '이 곳 보기', onclick: () => seek(Math.max(0, item.start - 1)), tabIndex: -1 });
 		tab.style.left = left(item.start);
 		return tab;
 	}));
-	let edge = -1;
-	for (const tab of [...$('tabs').children]) {
-		if (tab.offsetLeft < edge) tab.hidden = true;
-		else edge = tab.offsetLeft + tab.offsetWidth + 2;
+	const shown = [];
+	for (const tab of [...$('tabs').children].sort((a, b) => b.classList.contains('maybe') - a.classList.contains('maybe'))) {
+		const from = tab.offsetLeft, to = from + tab.offsetWidth + 2;
+		if (shown.some((s) => from < s.to && to > s.from)) tab.hidden = true;
+		else shown.push({ from, to });
 	}
 	$('ticks').replaceChildren(...ticksOf(doc.duration).map((t) => {
 		const mark = el('span', { textContent: clock(t) });
@@ -500,8 +502,10 @@ for (const button of document.querySelectorAll('[data-qr]')) {
 $('qr_close').onclick = () => $('qr').close();
 
 document.addEventListener('keydown', (event) => {
-	if (view !== 'edit' || dialog.open || event.target.closest('input,button')) return;
-	if (event.code === 'Space') { event.preventDefault(); toggle(); }
+	if (view !== 'edit' || dialog.open || $('qr').open || event.target.closest('input:not([type=checkbox],[type=range])')) return;
+	// 스페이스는 늘 재생. 방금 누른 단추가 다시 눌리지 않게 (단추는 Enter 로)
+	if (event.code === 'Space') { event.preventDefault(); if (!event.repeat) toggle(); }
+	if (event.target.closest('input')) return;
 	if (event.code === 'ArrowLeft') seek(Math.max(0, video.currentTime - 3));
 	if (event.code === 'ArrowRight') seek(Math.min(doc.duration, video.currentTime + 3));
 	if (event.code === 'KeyZ' && event.ctrlKey) $('undo').click();
