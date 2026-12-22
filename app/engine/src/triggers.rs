@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 /// 이보다 오래 쉬었으면 이어진 말로 보지 않는다 (초)
-const MAX_GAP: f64 = 0.8;
+const MAX_GAP: f64 = 1.5;
 /// 이보다 확신이 낮으면 바로 자르지 않고 사용자에게 묻는다
 const SURE: f32 = 0.35;
 

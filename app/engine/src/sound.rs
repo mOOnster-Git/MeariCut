@@ -30,10 +30,9 @@ impl Loudness {
         self.frames.iter().take(b).skip(a).copied().fold(0.0, f32::max)
     }
 
-    /// 말소리가 거의 없는데 인식된 단어인지 (음성 인식이 조용한 곳에서 지어낸 말)
+    /// 앞뒤까지 아무 소리가 없는데 인식된 단어인지 (음성 인식이 조용한 곳에서 지어낸 말)
     pub fn is_silent(&self, start: f64, end: f64) -> bool {
-        let peak = self.peak(start, end);
-        peak < 0.002 || peak < self.floor * 1.5
+        self.peak(start - 0.3, end + 0.3) < 0.002
     }
 
     /// 단어의 앞뒤를 조용해지는 곳까지 넓힌다. 옆 단어(before, after)는 넘지 않는다
@@ -119,7 +118,7 @@ mod tests {
     #[test]
     fn silence_and_wave() {
         let l = Loudness::new(&tone());
-        assert!(l.is_silent(0.1, 0.8));
+        assert!(l.is_silent(0.1, 0.6));
         assert!(!l.is_silent(1.1, 1.5));
         let w = l.wave(3);
         assert!(w[0] < 0.1 && w[1] == 1.0 && w[2] < 0.1, "{w:?}");
