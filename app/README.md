@@ -41,6 +41,9 @@ npx tauri build --no-bundle      # target\release\MeariCut2.exe
 인식만 확인: `cargo run --release -p mearicut-engine --example analyze -- <ffmpeg> <모델 폴더> <영상> <저장할 파일> 시작 하나둘셋`
 
 ## 알아 둘 것
+- 인식 시간은 4코어 PC 에서 영상 길이의 절반 안팎 (Actions Windows 에서 34초 영상에 12~23초)
+- `.cargo/config.toml` 의 `CMAKE_*` 를 지우면 Visual Studio 빌드가 최적화 없이 되어 10배쯤 느려진다
+- 단어 시각은 whisper 의 시작·끝이 아니라 DTW 지점에서 계산한다 (0.5초 넘게 밀리기 때문). 시험 영상에서 자른 곳의 오차는 약 0.25초 안
 - 찾을 말은 단어 전체가 같을 때만 자동으로 자른다. 비슷하게 들린 말은 '확인해 주세요'로 보여 준다
 - '빠르게' 저장은 화질을 그대로 두지만 자른 지점이 1초쯤 어긋날 수 있다. 화면 형식 때문에 안 되면 '정확하게'로 저장한다
 - 코드 서명 인증서가 없어 처음 설치할 때 'Windows의 PC 보호' 창이 뜬다 (추가 정보 → 실행)

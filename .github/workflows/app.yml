@@ -78,13 +78,6 @@ jobs:
           if ($LASTEXITCODE) { throw "빌드 실패" }
           node ui-tests/windows.mjs target/release/MeariCut2.exe "$env:SAMPLE\sample.mp4" "$env:SAMPLE\화면"
 
-      - name: 화면 보기 (임시)
-        if: always()
-        run: |
-          foreach ($n in 'edit', 'done') { Get-ChildItem "$env:SAMPLE\화면\*-$n.png" | ForEach-Object {
-            & src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe -v error -y -i $_.FullName -q:v 6 "$n.jpg"
-            "SHOT $n " + [Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path "$n.jpg"))) } }
-
       - name: 인식과 자르기 정확도
         if: "!cancelled() && steps.sample.outcome == 'success'"
         run: |
