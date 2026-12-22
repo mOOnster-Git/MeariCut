@@ -1,4 +1,4 @@
-"""analyze 출력(HIT 줄)을 정답과 견준다: python check.py <truth.json> <analyze 출력>"""
+"""analyze 출력(HIT 줄)을 정답과 견준다: python check.py <정답.json> <analyze 출력>"""
 import json
 import sys
 

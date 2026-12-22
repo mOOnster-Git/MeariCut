@@ -73,7 +73,9 @@ jobs:
         env:
           MEARICUT_SITE: http://127.0.0.1:8088
         run: |
-          npx tauri build --no-bundle
+          node ui-tests/debug.mjs | Out-File debug.json
+          npx tauri build --no-bundle --config debug.json
+          if ($LASTEXITCODE) { throw "빌드 실패" }
           node ui-tests/windows.mjs target/release/MeariCut2.exe "$env:SAMPLE\sample.mp4" "$env:SAMPLE\화면"
 
       - name: 인식과 자르기 정확도
@@ -83,10 +85,14 @@ jobs:
           New-Item -ItemType Directory "$env:SAMPLE\모델" -Force | Out-Null
           Copy-Item "$env:LOCALAPPDATA\kr.moonster.mearicut\models\*.bin" "$env:SAMPLE\모델" -ErrorAction SilentlyContinue
           [Console]::OutputEncoding = [Text.Encoding]::UTF8
-          cargo run --release -p mearicut-engine --example analyze -- src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe "$env:SAMPLE\모델" "$env:SAMPLE\sample.mp4" "$env:SAMPLE\cut.mp4" 시작 하나둘셋 둘셋 | Tee-Object "$env:SAMPLE\analyze.txt"
-          if ($LASTEXITCODE) { throw "analyze 실패" }
-          Get-ChildItem "$env:SAMPLE\모델" | Get-FileHash
-          python tests/check.py "$env:SAMPLE\truth.json" "$env:SAMPLE\analyze.txt"
+          $bad = 0
+          foreach ($name in 'sample', 'music') {
+            cargo run --release -p mearicut-engine --example analyze -- src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe "$env:SAMPLE\모델" "$env:SAMPLE\$name.mp4" "$env:SAMPLE\$name-cut.mp4" 시작 하나둘셋 둘셋 | Tee-Object "$env:SAMPLE\$name.txt"
+            $bad += $LASTEXITCODE
+            python tests/check.py "$env:SAMPLE\$name.json" "$env:SAMPLE\$name.txt"
+            $bad += $LASTEXITCODE
+          }
+          if ($bad) { throw "틀린 곳이 있음" }
 
       - name: 설치파일
         id: setup

@@ -46,7 +46,7 @@ impl Speech {
         let mut state = self.context.create_state().map_err(|e| Error::Message(format!("음성 인식을 시작하지 못했어요. ({e})")))?;
         let mut params = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
         let cores = std::thread::available_parallelism().map_or(4, |n| n.get());
-        params.set_n_threads((cores / 2).clamp(2, 8) as i32);
+        params.set_n_threads((cores / 2).clamp(4, 8).min(cores) as i32);
         params.set_language(Some("ko"));
         // 나올 말을 미리 알려 주면 짧은 구호를 덜 놓친다
         params.set_initial_prompt(&format!("유치원 선생님과 아이들의 활동 영상이에요. {}.", triggers.join(". ")));
@@ -116,6 +116,7 @@ impl Piece {
         let last = self.times.last()?;
         let start = first.0 as f64 / 100.0;
         let end = (last.1 as f64 / 100.0).max(start + 0.05);
+        if std::env::var_os("MEARICUT_PROBE").is_some() { println!("TOK {text} {:.2} {:?}", self.p / self.times.len() as f32, self.times); }
         Some(Word { text, start, end, p: self.p / self.times.len() as f32, line })
     }
 }

@@ -2,3 +2,6 @@
 /node_modules/
 /src-tauri/gen/
 /src-tauri/binaries/
+/debug.json
+/unsigned.json
+/out/
