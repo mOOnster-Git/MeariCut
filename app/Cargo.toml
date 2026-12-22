@@ -1,0 +1,16 @@
+[workspace]
+members = ["engine", "src-tauri"]
+resolver = "2"
+
+[workspace.package]
+version = "2.0.0"
+edition = "2021"
+authors = ["mOOnster"]
+
+[profile.release]
+strip = true
+lto = "thin"
+
+# 개발 중에도 음성 처리는 느리지 않게
+[profile.dev.package."*"]
+opt-level = 2
