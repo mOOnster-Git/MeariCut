@@ -26,6 +26,10 @@ PC 에 남는 것: `%LOCALAPPDATA%\kr.moonster.mearicut` (모델, 회원 확인)
 - `RELEASES_TOKEN`: MeariCut-releases 의 Contents 쓰기 토큰
 - `TAURI_SIGNING_PRIVATE_KEY`: 업데이트 서명 개인키. 잃어버리면 이미 설치된 앱에 업데이트를 보낼 수 없다
 
+서명 키 만들기 (처음 한 번): `npx @tauri-apps/cli signer generate --ci -w mearicut.key`
+- `mearicut.key` 내용 → Secrets `TAURI_SIGNING_PRIVATE_KEY`, 파일은 안전한 곳에 보관
+- `mearicut.key.pub` 내용 → `src-tauri/tauri.conf.json` 의 `pubkey`
+
 ## 내 PC 에서 만들기
 Rust, Node 22, Visual Studio C++ 빌드 도구, LLVM, CMake 가 필요하다.
 ```

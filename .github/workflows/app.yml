@@ -158,6 +158,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |
+          python scripts/check_signature.py (Get-Item target/release/bundle/nsis/*-setup.exe.sig)
+          if ($LASTEXITCODE) { throw "서명이 맞지 않음" }
           $repo = 'mOOnster-Git/MeariCut-releases'
           $url = "https://github.com/$repo/releases/download/mearicut2"
           @{
