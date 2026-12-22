@@ -48,11 +48,18 @@ class Admin extends Base
 		{
 			return new \BaseObject(-1, 'moonster_mearicut.msg_bad_url');
 		}
+		// 빈 칸을 0 으로 보면 PC 수 제한이 풀린다
+		$pc_limit = trim((string)Context::get('pc_limit'));
+		$pass_hours = trim((string)Context::get('pass_hours'));
+		if (!ctype_digit($pc_limit) || !ctype_digit($pass_hours))
+		{
+			return new \BaseObject(-1, 'moonster_mearicut.msg_bad_number');
+		}
 		$config = new \stdClass;
 		$config->enabled = Context::get('enabled') === 'Y';
 		$config->groups = array_values(array_filter(array_map('intval', (array)Context::get('groups'))));
-		$config->pc_limit = min(100, max(0, (int)Context::get('pc_limit')));
-		$config->pass_hours = min(720, max(0, (int)Context::get('pass_hours')));
+		$config->pc_limit = min(100, max(0, (int)$pc_limit));
+		$config->pass_hours = min(720, max(0, (int)$pass_hours));
 		$config->direct_open = Context::get('direct_open') === 'Y';
 		$config->download_url = $url === Config::DOWNLOAD_URL ? '' : $url;
 		$output = Config::setConfig($config);

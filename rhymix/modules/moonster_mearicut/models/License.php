@@ -83,6 +83,15 @@ class License
 		executeQuery('moonster_mearicut.deleteMember', ['member_srl' => $member_srl]);
 	}
 
+	/** 탈퇴한 회원의 기록을 모두 지운다 */
+	public static function forget(int $member_srl): void
+	{
+		foreach (['deleteMember', 'deleteMemberPcs', 'deleteMemberTickets'] as $query)
+		{
+			executeQuery('moonster_mearicut.' . $query, ['member_srl' => $member_srl]);
+		}
+	}
+
 	/** 라이믹스에서 로그인할 수 없는 회원은 앱도 못 쓴다 */
 	private static function _isSuspended(object $member): bool
 	{

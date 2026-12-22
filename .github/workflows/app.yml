@@ -1,7 +1,12 @@
 # 새 메아리컷(app/) Windows 설치파일
 # - PR: 시험하고 설치파일을 만들어 Artifacts 에 7일 보관
 # - 태그 app-v2.0.1: 공개 저장소 MeariCut-releases 의 mearicut2 릴리스에 등록 → 설치된 앱에 업데이트 안내
-# 등록에 필요한 Secrets: RELEASES_TOKEN (MeariCut-releases Contents 쓰기), TAURI_SIGNING_PRIVATE_KEY (업데이트 서명)
+#
+# 작업을 셋으로 나눈 까닭: 비밀값은 publish 만 쓰고, publish 는 시험용 패키지를 설치하지도 앱을 빌드하지도 않는다
+# - test: 시험 (외부 음성 패키지 사용, 비밀값 없음)
+# - build: 설치파일 만들기 (비밀값 없음)
+# - publish: 서명하고 등록 (태그일 때만)
+# 외부 Action 은 커밋으로, 패키지는 잠금 파일로 고정한다
 name: App
 
 on:
@@ -23,39 +28,30 @@ defaults:
     shell: pwsh
     working-directory: app
 
+env:
+  PYTHONUTF8: "1"
+
 jobs:
-  windows:
+  test:
     runs-on: windows-latest
     timeout-minutes: 90
     env:
-      PYTHONUTF8: "1"
       SAMPLE: ${{ github.workspace }}\시험 영상
-      RELEASE: ${{ startsWith(github.ref, 'refs/tags/app-v') }}
     steps:
-      - uses: actions/checkout@v7
-
-      - name: 태그와 버전, Secrets 확인
-        if: env.RELEASE == 'true'
-        env:
-          TOKEN: ${{ secrets.RELEASES_TOKEN }}
-          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-        run: |
-          $v = (Select-String Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
-          if ("app-v$v" -ne "${{ github.ref_name }}") { throw "태그(${{ github.ref_name }})와 app/Cargo.toml 버전($v)이 다릅니다" }
-          if (-not $env:TOKEN) { throw "Secrets 에 RELEASES_TOKEN 이 없습니다" }
-          if (-not $env:KEY) { throw "Secrets 에 TAURI_SIGNING_PRIVATE_KEY 가 없습니다" }
-
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: app
       - name: 준비
         run: |
           npm ci
           python scripts/get_ffmpeg.py
-          pip install --quiet edge-tts gTTS
+          pip install --quiet --require-hashes -r tests/requirements.txt
 
       - name: 화면 계산 시험
         run: npm run test:ui
@@ -94,25 +90,57 @@ jobs:
           }
           if ($bad) { throw "틀린 곳이 있음" }
 
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: test-result
+          path: |
+            시험 영상/화면
+            시험 영상/*.txt
+            시험 영상/*.json
+            시험 영상/*.mp4
+          retention-days: 7
+
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    outputs:
+      sha256: ${{ steps.setup.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: 태그와 버전, Secrets 확인
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          READY: ${{ secrets.RELEASES_TOKEN != '' && secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        run: |
+          $v = (Select-String Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ("app-v$v" -ne "${{ github.ref_name }}") { throw "태그(${{ github.ref_name }})와 app/Cargo.toml 버전($v)이 다릅니다" }
+          if ($env:READY -ne 'true') { throw "Secrets 에 RELEASES_TOKEN 과 TAURI_SIGNING_PRIVATE_KEY 가 있어야 합니다" }
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      # 배포할 때는 다른 작업이 남긴 캐시를 쓰지 않고 처음부터 빌드
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        with:
+          workspaces: app
       - name: 설치파일
         id: setup
-        if: "!cancelled() && steps.sample.outcome == 'success'"
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         run: |
-          if ($env:TAURI_SIGNING_PRIVATE_KEY) { npx tauri build }
-          else {
-            '{"bundle":{"createUpdaterArtifacts":false}}' | Out-File unsigned.json
-            npx tauri build --config unsigned.json
-          }
+          npm ci
+          python scripts/get_ffmpeg.py
+          npx tauri build -- --locked
           if ($LASTEXITCODE) { throw "빌드 실패" }
           New-Item -ItemType Directory out -Force | Out-Null
           Copy-Item target/release/bundle/nsis/*-setup.exe out/MeariCut2_Setup.exe
           Get-Item out/*, target/release/MeariCut2.exe | ForEach-Object { "{0}  {1:N1}MB" -f $_.Name, ($_.Length / 1MB) }
+          "sha256=$((Get-FileHash out/MeariCut2_Setup.exe).Hash.ToLower())" >> $env:GITHUB_OUTPUT
 
       - name: 설치해 보기
-        if: "!cancelled() && steps.setup.outcome == 'success'"
         run: |
           Start-Process out/MeariCut2_Setup.exe -ArgumentList /S -Wait
           $command = (Get-ItemProperty 'HKCU:\Software\Classes\mearicut\shell\open\command').'(default)'
@@ -136,43 +164,44 @@ jobs:
           Start-Sleep 3
           if (Test-Path 'HKCU:\Software\Classes\mearicut') { throw "지운 뒤에도 실행 링크가 남음" }
 
-      - uses: actions/upload-artifact@v7
-        if: "!cancelled() && steps.setup.outcome == 'success'"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: MeariCut2-Setup
           path: app/out/MeariCut2_Setup.exe
           retention-days: 7
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: test-result
-          path: |
-            시험 영상/화면
-            시험 영상/*.txt
-            시험 영상/*.json
-            시험 영상/*.mp4
-          retention-days: 7
 
+  publish:
+    if: startsWith(github.ref, 'refs/tags/app-v')
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: MeariCut2-Setup
+          path: app/out
+      - name: build 가 만든 파일 그대로인지 확인
+        run: |
+          echo "${{ needs.build.outputs.sha256 }}  out/MeariCut2_Setup.exe" | sha256sum -c
+          npm ci --ignore-scripts
+      - name: 서명
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        run: |
+          npx tauri signer sign out/MeariCut2_Setup.exe > /dev/null
+          python3 scripts/check_signature.py out/MeariCut2_Setup.exe.sig
       - name: 공개 저장소에 등록
-        if: env.RELEASE == 'true'
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
-        run: |
-          python scripts/check_signature.py (Get-Item target/release/bundle/nsis/*-setup.exe.sig)
-          if ($LASTEXITCODE) { throw "서명이 맞지 않음" }
-          $repo = 'mOOnster-Git/MeariCut-releases'
-          $url = "https://github.com/$repo/releases/download/mearicut2"
-          @{
-            version   = "${{ github.ref_name }}".Substring(5)
-            pub_date  = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
-            platforms = @{ 'windows-x86_64' = @{ url = "$url/MeariCut2_Setup.exe"; signature = (Get-Content (Get-Item target/release/bundle/nsis/*-setup.exe.sig) -Raw) } }
-          } | ConvertTo-Json -Depth 5 | Out-File out/latest.json -Encoding utf8NoBOM
-          gh release view mearicut2 -R $repo *> $null
-          if ($LASTEXITCODE) { gh release create mearicut2 -R $repo --latest=false --title "메아리컷 2" --notes "MeariCut2_Setup.exe 를 받아 설치한 뒤, 홈페이지에 로그인해서 실행하세요." }
-          # 모델은 한 번만
-          $have = gh release view mearicut2 -R $repo --json assets --jq '.assets[].name'
-          if ($have -notcontains 'ggml-small-q5_1.bin') { gh release upload mearicut2 -R $repo "$env:SAMPLE\모델\ggml-small-q5_1.bin" }
-          gh release upload mearicut2 -R $repo out/MeariCut2_Setup.exe --clobber
-          if ($LASTEXITCODE) { throw "올리기 실패" }
-          gh release upload mearicut2 -R $repo out/latest.json --clobber
-          if ($LASTEXITCODE) { throw "올리기 실패" }
+        run: bash scripts/publish.sh "${GITHUB_REF_NAME#app-v}"
