@@ -58,3 +58,6 @@ Thumbs.db
 *.env
 .env.*
 
+
+# Whisper 모델 (빌드 시 자동 다운로드)
+models/
