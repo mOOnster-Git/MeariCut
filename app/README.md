@@ -26,11 +26,11 @@ PC 에 남는 것: `%LOCALAPPDATA%\kr.moonster.mearicut` (모델, 회원 확인)
 ## 배포
 1. `Cargo.toml` 의 `version` 을 올려 main 에 합친다
 2. 태그를 올린다: `git tag app-v2.0.1 && git push origin app-v2.0.1`
-3. Actions 가 시험을 통과하면 `MeariCut-releases` 의 `mearicut2` 릴리스에 `MeariCut2_Setup.exe`, `latest.json`, 모델을 올린다
+3. Actions 가 시험을 통과하면 `moonster-mearicut-releases` 의 `mearicut2` 릴리스에 `MeariCut2_Setup.exe`, `latest.json`, 모델을 올린다
 4. 설치된 앱은 켤 때 업데이트를 안내한다
 
 필요한 Secrets
-- `RELEASES_TOKEN`: MeariCut-releases 의 Contents 쓰기 토큰
+- `RELEASES_TOKEN`: moonster-mearicut-releases 의 Contents 쓰기 토큰
 - `TAURI_SIGNING_PRIVATE_KEY`: 업데이트 서명 개인키. 잃어버리면 이미 설치된 앱에 업데이트를 보낼 수 없다
 
 서명 키 만들기 (처음 한 번, 명령 프롬프트에서): `npx @tauri-apps/cli signer generate --ci -w %USERPROFILE%\mearicut-key\mearicut.key`

@@ -1,6 +1,6 @@
 # 새 메아리컷(app/) Windows 설치파일
 # - PR: 시험하고 설치파일을 만들어 Artifacts 에 7일 보관
-# - 태그 app-v2.0.1: 공개 저장소 MeariCut-releases 의 mearicut2 릴리스에 등록 → 설치된 앱에 업데이트 안내
+# - 태그 app-v2.0.1: 공개 저장소 moonster-mearicut-releases 의 mearicut2 릴리스에 등록 → 설치된 앱에 업데이트 안내
 #
 # 작업을 셋으로 나눈 까닭: 비밀값은 publish 만 쓰고, publish 는 시험용 패키지를 설치하지도 앱을 빌드하지도 않는다
 # - test: 시험 (외부 음성 패키지 사용, 비밀값 없음)

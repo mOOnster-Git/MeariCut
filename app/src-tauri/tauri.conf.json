@@ -50,7 +50,7 @@
     "deep-link": { "desktop": { "schemes": ["mearicut"] } },
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDA2NjU3MEUxQkNGNTMzMTEKUldRUk0vVzg0WEJsQnNlMC9WWncydFR2MDMxZ0VBS1Z0Q2c3d0cwOFppQUcvOFFtcGN6eVIzMy8K",
-      "endpoints": ["https://github.com/mOOnster-Git/MeariCut-releases/releases/download/mearicut2/latest.json"],
+      "endpoints": ["https://github.com/mOOnster-Git/moonster-mearicut-releases/releases/download/mearicut2/latest.json"],
       "windows": { "installMode": "passive" }
     }
   }

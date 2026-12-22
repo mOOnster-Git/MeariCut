@@ -13,7 +13,7 @@ pub const FILE: &str = "ggml-small-q5_1.bin";
 const SHA256: &str = "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb";
 /// 앞에서부터 차례로 시도
 const SOURCES: [&str; 2] = [
-    "https://github.com/mOOnster-Git/MeariCut-releases/releases/download/mearicut2/ggml-small-q5_1.bin",
+    "https://github.com/mOOnster-Git/moonster-mearicut-releases/releases/download/mearicut2/ggml-small-q5_1.bin",
     "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin",
 ];
 

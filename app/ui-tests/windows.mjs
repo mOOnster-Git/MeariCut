@@ -29,12 +29,17 @@ const site = createServer((request, response) => {
 
 const start = (...args) => spawn(exe, args, { stdio: 'inherit' });
 async function connect() {
+	// 보통 5초 안팎이지만 Actions 에서 30초 안에 안 뜬 적이 있음
+	const begun = Date.now();
 	let last;
-	for (let i = 0; i < 60; i++) {
+	while (Date.now() - begun < 120000) {
 		try {
 			const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
 			const page = browser.contexts()[0]?.pages()[0];
-			if (page) return page;
+			if (page) {
+				console.log(`창이 뜸: ${((Date.now() - begun) / 1000).toFixed(1)}초`);
+				return page;
+			}
 		} catch (error) { last = error; /* 아직 뜨는 중 */ }
 		await new Promise((r) => setTimeout(r, 500));
 	}

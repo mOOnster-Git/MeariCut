@@ -1,7 +1,7 @@
 #!/bin/bash
 # 서명까지 끝난 out/MeariCut2_Setup.exe 를 공개 저장소에 등록: publish.sh <버전>
 set -euo pipefail
-repo=mOOnster-Git/MeariCut-releases
+repo=mOOnster-Git/moonster-mearicut-releases
 url=https://github.com/$repo/releases/download/mearicut2
 model=ggml-small-q5_1.bin
 model_sha256=$(sed -n 's/^const SHA256: &str = "\(.*\)";$/\1/p' engine/src/model.rs)
