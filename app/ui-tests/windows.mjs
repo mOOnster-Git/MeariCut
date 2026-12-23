@@ -133,6 +133,12 @@ try {
 	page = await connect();
 	await page.locator('#pick').waitFor({ timeout: 20000 });
 	console.log('다시 켜도 열림 (엔진은 다시 받지 않음)');
+	assert.equal(await page.locator('#recent .remove').count(), 1);
+	await page.click('#recent .remove');
+	assert.equal(await page.locator('#recent .remove').count(), 0);
+	assert.ok(await page.locator('#recent_clear').isHidden());
+	assert.ok(statSync(sample).size > 0);
+	console.log('최근 영상을 목록에서 지움, 영상 파일은 그대로');
 	app.kill();
 	await closed(app);
 	blocked = true;
