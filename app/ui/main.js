@@ -174,9 +174,25 @@ for (const form of document.querySelectorAll('[data-add]')) {
 /* ---------- 영상 열기 ---------- */
 
 function drawRecent() {
-	$('recent').replaceChildren(...(recent.length ? recent.map((r) => el('button', { type: 'button', title: r.path, onclick: () => openVideo(r.path) },
-		el('span', { textContent: r.name }), el('span', { className: 'sub number', textContent: clock(r.duration) }))) : [el('p', { className: 'sub', textContent: '아직 연 영상이 없어요.' })]));
+	$('recent_clear').hidden = !recent.length;
+	$('recent').replaceChildren(...(recent.length ? recent.map((r, i) => {
+		const remove = el('button', { type: 'button', className: 'remove', textContent: '×', title: '목록에서만 지워요. 영상 파일은 그대로 있어요.', onclick: () => {
+			setRecent(recent.filter((x) => x !== r));
+			($('recent').querySelectorAll('.remove')[Math.min(i, recent.length - 1)] || $('recent_title')).focus();
+		} });
+		remove.setAttribute('aria-label', r.name + ' 목록에서 지우기');
+		return el('div', {}, el('button', { type: 'button', title: r.path, onclick: () => openVideo(r.path) },
+			el('span', { textContent: r.name }), el('span', { className: 'sub number', textContent: clock(r.duration) })), remove);
+	}) : [el('p', { className: 'sub', textContent: '최근에 연 영상이 없어요.' })]));
 }
+
+// 목록만 바꾼다. 영상 파일은 건드리지 않는다
+function setRecent(next) {
+	recent = next;
+	write('recent', recent);
+	drawRecent();
+}
+$('recent_clear').onclick = () => { setRecent([]); $('recent_title').focus(); };
 
 const STAGES = { audio: '영상에서 소리를 꺼내는 중', speech: '말을 알아듣는 중', pick: '자를 곳을 고르는 중' };
 function working(stage, percent) {
@@ -196,8 +212,7 @@ async function openVideo(path) {
 	show('work');
 	try {
 		const result = await invoke('analyze', { path, triggers: active() });
-		recent = [{ path, name, duration: result.duration }, ...recent.filter((r) => r.path !== path)].slice(0, 5);
-		write('recent', recent);
+		setRecent([{ path, name, duration: result.duration }, ...recent.filter((r) => r.path !== path)].slice(0, 5));
 		doc = { path, name, ...result, chosen: {}, manual: [], history: [], items: [], out: null };
 		$('file_length').textContent = '원본 ' + clock(doc.duration);
 		if (!opened) return;

@@ -59,8 +59,13 @@ button:focus-visible,input:focus-visible,.rows:focus-visible{outline:3px solid v
 .add{display:flex;gap:8px;margin:0}
 .add input,.name{flex:1;min-width:0;height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);user-select:text}
 .recent{display:flex;flex-direction:column;gap:4px}
-.recent button{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:var(--soft)}
+.recent-head{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.side .recent-head h2{margin:0}
+.recent-head h2:focus{outline:0}
+.recent div{display:flex;border-radius:10px;background:var(--soft)}
+.recent button{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:0 4px 0 12px;border:0;border-radius:10px;background:transparent}
 .recent button:hover{background:var(--mint-soft)}
+.recent .remove{flex:0 0 44px;justify-content:center;padding:0;color:var(--sub);font-size:20px;font-weight:700}
 .recent span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:0 20px 16px;color:var(--soft-ink)}
 .maker{display:inline-flex;align-items:flex-end;gap:8px;margin-right:8px}
