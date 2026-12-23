@@ -492,17 +492,11 @@ $('done_next').onclick = () => { dialog.close(); doc = null; video.removeAttribu
 
 /* ---------- 후원, 키보드, 끌어다 놓기 ---------- */
 
-for (const button of document.querySelectorAll('[data-qr]')) {
-	button.onclick = () => {
-		$('qr_image').src = button.dataset.qr + '.png';
-		$('qr_image').alt = button.textContent + ' QR 코드';
-		$('qr').showModal();
-	};
-}
-$('qr_close').onclick = () => $('qr').close();
+$('support_open').onclick = () => $('support').showModal();
+$('support_close').onclick = () => $('support').close();
 
 document.addEventListener('keydown', (event) => {
-	if (view !== 'edit' || dialog.open || $('qr').open || event.target.closest('input:not([type=checkbox],[type=range])')) return;
+	if (view !== 'edit' || dialog.open || $('support').open || event.target.closest('input:not([type=checkbox],[type=range])')) return;
 	// 스페이스는 늘 재생. 방금 누른 단추가 다시 눌리지 않게 (단추는 Enter 로)
 	if (event.code === 'Space') { event.preventDefault(); if (!event.repeat) toggle(); }
 	if (event.target.closest('input')) return;
