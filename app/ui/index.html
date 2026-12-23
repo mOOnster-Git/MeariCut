@@ -9,7 +9,7 @@
 </head>
 <body>
 <header class="top">
-	<span class="logo"><img id="logo" alt="메아리컷" hidden><span>메아리컷</span></span>
+	<button type="button" class="logo" id="first" title="첫 화면으로"><img id="logo" alt="메아리컷" hidden><span>메아리컷</span></button>
 	<span class="grow"></span>
 	<span class="top-group" data-view="home">
 		<span class="top-update" id="update" hidden><span id="update_text"></span><button type="button" class="btn" id="update_go">지금 업데이트</button></span>
@@ -42,6 +42,7 @@
 		<section class="step" id="step1">
 			<h1 class="step-title"><span class="num" aria-hidden="true">1</span>영상 넣기</h1>
 			<div class="fill" data-when="now">
+				<button type="button" class="btn soft back" data-back hidden>하던 영상으로 돌아가기<span class="sub"></span></button>
 				<div class="recent-head"><h2 id="recent_title" tabindex="-1">최근 영상</h2><button type="button" class="link" id="recent_clear" title="목록에서만 지워요. 영상 파일은 그대로 있어요.">모두 지우기</button></div>
 				<div class="recent" id="recent"></div>
 			</div>
@@ -60,7 +61,7 @@
 			</div>
 			<button type="button" class="link" data-when="edit" id="words_close">다 바꿨어요</button>
 			<div class="fill end" data-when="now">
-				<button type="button" class="link" id="go_back" hidden>하던 영상으로 돌아가기</button>
+				<button type="button" class="btn soft back" data-back hidden>하던 영상으로 돌아가기<span class="sub"></span></button>
 				<button type="button" class="btn main go" id="find">자를 곳 찾기</button>
 			</div>
 			<div class="fill" data-when="busy">
@@ -74,7 +75,7 @@
 			<div class="step-head"><h1 class="step-title" id="result_title" tabindex="-1"><span class="num" aria-hidden="true">3</span>보고 저장하기</h1><button type="button" class="link" data-when="now" id="undo">되돌리기</button></div>
 			<div class="fill" data-when="now">
 				<p class="sum" role="status"><strong id="cut_text"></strong> <span class="maybe-count" id="maybe_count"></span></p>
-				<div class="none" id="none" hidden><strong>자를 곳을 찾지 못했어요</strong><span>위에서 다른 말을 추가해 보세요.</span><span>오른쪽 아래 띠에서 자를 곳을 직접 드래그해도 돼요.</span></div>
+				<div class="none" id="none" hidden><strong>자를 곳을 찾지 못했어요</strong><span>위에서 다른 말을 추가해 보세요.</span><span>수정본 줄에서 자를 곳을 직접 드래그해도 돼요.</span></div>
 				<div class="rows" id="rows" tabindex="0" role="region" aria-label="찾은 곳 목록"></div>
 				<button type="button" class="btn main go" id="save_open">영상 저장</button>
 			</div>
@@ -88,10 +89,6 @@
 		<span>mp4, mov, avi, mkv</span>
 	</button>
 	<div class="work" id="work" hidden>
-		<div class="tabs"><div class="views" role="group" aria-label="볼 영상">
-			<button type="button" id="view_whole" aria-pressed="true">원본 <span class="number" id="whole_length"></span></button>
-			<button type="button" id="view_result" aria-pressed="false" hidden>수정본 <span class="number" id="result_length"></span></button>
-		</div><span class="hint" id="hint" hidden>더 자를 곳은 아래 띠에서 드래그하세요</span></div>
 		<section class="photo" aria-label="미리보기">
 			<div class="screen">
 				<img id="frame" alt="영상의 한 장면" hidden>
@@ -103,18 +100,22 @@
 			<div class="controls">
 				<button type="button" class="play" id="play" aria-label="재생"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5 2.5v15L17.5 10z"/></svg></button>
 				<strong class="number" id="clock"></strong>
-				<span class="grow"></span>
-				<label id="volume_box" hidden>저장할 소리 크기 <input type="range" id="volume" min="0" max="200" step="5" value="100"><strong class="number" id="volume_text">100%</strong></label>
 			</div>
 		</section>
 		<section class="time" aria-label="타임라인">
-			<div class="track" id="track"><div id="pieces"></div><p class="raw" id="raw">아직 자르지 않은 영상</p><div class="drag" id="drag" hidden></div><div class="head" id="head"></div></div>
-			<div class="ticks" id="ticks"></div>
+			<div class="lanes">
+				<button type="button" class="lane" id="view_whole" aria-pressed="true"><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path fill="currentColor" d="M0 0v14l12-7z"/></svg><span>원본<span class="number" id="whole_length"></span></span></button>
+				<div class="whole" id="whole"><div id="whole_piece"></div><div class="head" id="whole_head"></div></div>
+				<p class="hint" id="hint">아래 줄을 <strong>드래그</strong>하면 자르고, 빨간 조각을 <strong>오른쪽 클릭</strong>하면 되살려요</p>
+				<button type="button" class="lane" id="view_result" aria-pressed="false" disabled><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path fill="currentColor" d="M0 0v14l12-7z"/></svg><span>수정본<span class="number" id="result_length"></span></span></button>
+				<div class="track" id="track"><div id="pieces"></div><div class="spot" id="spot" hidden></div><div id="marks"></div><p class="raw" id="raw">아직 자른 곳이 없어요</p><div class="drag" id="drag" hidden></div><div class="head" id="head"></div></div>
+				<div class="ticks" id="ticks"></div>
+			</div>
 		</section>
 	</div>
 </main>
 <footer class="foot">
-	<span class="grow" id="foot_text">영상은 이 컴퓨터 안에서만 처리해요. 인터넷으로 보내지 않아요.</span>
+	<span class="grow" id="foot_text">영상은 PC 안에서만 처리하고, 원본은 그대로예요.</span>
 	<span class="links" id="links"></span>
 	<span class="maker"><img id="maker" src="moonster.svg" height="36" alt="mOOnster"><span class="sub" id="version"></span></span>
 	<button type="button" class="btn support" id="support_open"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 17.5 8.8 16.4C4.4 12.5 2 10.2 2 7.2A4.2 4.2 0 0 1 6.3 3c1.4 0 2.8.7 3.7 1.8A4.9 4.9 0 0 1 13.7 3 4.2 4.2 0 0 1 18 7.2c0 3-2.4 5.3-6.8 9.2z"/></svg>후원하기</button>
@@ -127,11 +128,17 @@
 		<div class="row"><span class="grow"><strong>저장할 곳</strong><br><span class="sub" id="save_dir"></span></span><button type="button" class="btn" id="save_pick">바꾸기</button></div>
 		<fieldset class="modes">
 			<legend>저장 방식</legend>
-			<label><input type="radio" name="mode" value="exact" checked><strong>정확하게</strong><span>자른 지점이 딱 맞아요. 시간이 더 걸려요.</span></label>
-			<label><input type="radio" name="mode" value="fast"><strong>빠르게</strong><span>화질은 그대로예요. 자른 지점이 1초쯤 어긋날 수 있어요.</span></label>
+			<label><input type="radio" name="mode" value="exact" checked><strong>정확하게</strong><span>자른 지점이 딱 맞아요. 짧은 영상은 이걸로 충분해요.</span></label>
+			<label><input type="radio" name="mode" value="fast"><strong>빠르게</strong><span>긴 영상이 오래 걸릴 때만 쓰세요. 1초 넘게 어긋날 수 있어요.</span></label>
 		</fieldset>
+		<details class="more" id="volume_box">
+			<summary>소리 크기 바꾸기<span class="sub number" id="volume_text"></span></summary>
+			<input type="range" id="volume" min="0" max="200" step="5" value="100" aria-label="저장할 소리 크기">
+			<div class="scale" aria-hidden="true"><span>작게</span><span>원래 소리</span><span>크게</span></div>
+			<p class="sub">바꾼 소리는 저장한 영상에서 들을 수 있어요.</p>
+		</details>
 		<p class="error" id="save_error" role="alert" hidden></p>
-		<div class="row end"><button type="button" class="btn quiet" id="save_cancel">취소</button><button class="btn main large">영상 저장</button></div>
+		<div class="row end stay"><button type="button" class="btn quiet" id="save_cancel">취소</button><button class="btn main large">영상 저장</button></div>
 	</form>
 	<div id="save_work" hidden>
 		<h2 class="title">저장하고 있어요</h2>
@@ -162,6 +169,7 @@
 	<p>휴대폰 카메라로 QR 코드를 찍어 주세요.</p>
 	<button type="button" class="btn large" id="support_close">닫기</button>
 </dialog>
+<div class="menu" id="menu" role="menu" aria-label="고른 조각" hidden><button type="button" role="menuitem" id="menu_flip"></button><button type="button" role="menuitem" id="menu_play">이 곳만 재생</button></div>
 <p class="toast" id="toast" role="alert" hidden></p>
 <div class="dropping" id="dropping" hidden>여기에 놓으면 이 영상을 열어요</div>
 <script type="module" src="main.js"></script>

@@ -15,7 +15,7 @@ test('겹친 구간은 하나로 잇고, 남긴 곳과 확인할 곳은 자르�
 	assert.deepEqual(cutsOf([item(5, 7), item(1, 3), item(2, 4), item(8, 9, 'keep'), item(10, 11, 'maybe')]), [{ start: 1, end: 4 }, { start: 5, end: 7 }]);
 });
 
-test('완성본 시각은 앞에서 잘린 만큼 당겨진다', () => {
+test('수정본 시각은 앞에서 잘린 만큼 당겨진다', () => {
 	const cuts = [{ start: 1, end: 2 }, { start: 6, end: 8 }];
 	assert.deepEqual([0.5, 1.5, 3, 7, 10].map((t) => outTime(t, cuts)), [0.5, 1, 2, 5, 7]);
 });

@@ -18,7 +18,7 @@ let opened = false;            // 회원 확인이 됐는지
 let words = read('words', BASIC.map((text) => ({ text, on: true })));
 let recent = read('recent', []);
 let doc = null;                // 열린 영상. found 가 참이면 자를 곳을 찾은 뒤
-let before = null;             // 다른 영상을 열기 전에 고치던 영상
+let before = null;             // 첫 화면으로 가거나 다른 영상을 열기 전에 하던 영상
 let analyzing = false;
 let editing = false;           // 찾은 뒤에 찾을 말을 바꾸는 중
 let whole = true;              // 원본을 보는 중 (아니면 잘린 곳을 뺀 수정본)
@@ -30,6 +30,8 @@ let updating = false;
 function show(next) {
 	view = next;
 	for (const el of document.querySelectorAll('[data-view]')) el.hidden = !el.dataset.view.split(' ').includes(next);
+	closeMenu();
+	$('first').disabled = next !== 'home' || !doc;
 	if (next !== 'home') return video.pause();
 	drawSteps();
 	drawWords();
@@ -52,9 +54,12 @@ function drawSteps() {
 	$('pick').hidden = !!doc;
 	$('work').hidden = !doc;
 	$('open_other').disabled = analyzing;
-	$('go_back').hidden = !before;
+	for (const back of document.querySelectorAll('[data-back]')) {
+		back.hidden = !before;
+		back.lastElementChild.textContent = before ? before.name : '';
+	}
 	$('raw').hidden = found;
-	$('hint').hidden = $('volume_box').hidden = !found;
+	$('hint').style.visibility = found ? '' : 'hidden';
 	$('file_name').textContent = $('file_name').title = doc ? doc.name : '';
 }
 
@@ -247,7 +252,7 @@ async function openVideo(path) {
 		const info = await invoke('open_video', { path });
 		if (turn !== asking || analyzing) return;
 		if (doc?.found) before = doc;
-		doc = { path, name: path.split(/[\\/]/).pop(), ...info, found: false, wave: [], lines: [], hits: [], chosen: {}, manual: [], history: [], items: [], cuts: [], out: null };
+		doc = { path, name: path.split(/[\\/]/).pop(), ...info, found: false, wave: [], lines: [], hits: [], chosen: {}, manual: [], history: [], items: [], cuts: [], volume: 100, out: null };
 	} catch (message) {
 		if (turn === asking && message) toast(message);
 		return;
@@ -260,13 +265,27 @@ async function openVideo(path) {
 	if (!doc.has_audio) toast('소리가 없는 영상이에요. 자를 곳은 찾기를 누른 뒤 직접 고를 수 있어요.');
 }
 
-$('go_back').onclick = () => {
+// 로고: 첫 화면으로. 하던 영상은 다른 영상에서 자를 곳을 찾기 전까지 남겨 둔다
+$('first').onclick = () => {
+	if (analyzing) return toast("자를 곳을 찾고 있어요. 첫 화면으로 가려면 먼저 '그만두기'를 눌러 주세요.");
+	asking++;
+	if (doc.found || !before) before = doc;
+	doc = null;
+	editing = false;
+	video.removeAttribute('src');
+	video.load();
+	show('home');
+	$('pick').focus();
+};
+
+for (const back of document.querySelectorAll('[data-back]')) back.onclick = () => {
 	asking++;
 	doc = before;
 	before = null;
+	editing = false;
 	loadPreview();
 	show('home');
-	$('result_title').focus();
+	$(doc.found ? 'result_title' : 'find_title').focus();
 };
 
 async function analyze() {
@@ -287,12 +306,13 @@ async function analyze() {
 	analyzing = false;
 	if (!opened) return;
 	refresh();
+	if (doc.found) setView(false);
 	editing = doc.found && !doc.items.length && doc.has_audio;
 	drawSteps();
 	$(doc.found ? 'result_title' : 'find').focus();
 	// 한 장면만 보여 주던 영상은 이제 재생할 수 있게 만든다
 	if (doc.found && !video.getAttribute('src')) makePreview();
-	if (doc.found && !doc.has_audio) toast('소리가 없는 영상이에요. 자를 곳은 아래 띠에서 드래그해 주세요.');
+	if (doc.found && !doc.has_audio) toast('소리가 없는 영상이에요. 자를 곳은 수정본 줄에서 드래그해 주세요.');
 }
 
 async function pick() {
@@ -311,7 +331,8 @@ let previewTry = 0;            // 0: 원본, 1: 가벼운 미리보기로 바꿈
 function loadPreview() {
 	previewTry = 0;
 	stopAt = null;
-	setView(true);
+	setView(!doc.found);
+	drawTimeline();
 	$('play').disabled = false;
 	$('preview_note').className = 'screen-note';
 	$('preview_note').hidden = $('frame').hidden = true;
@@ -403,7 +424,7 @@ function drawHead() {
 	if (!doc) return;
 	const now = video.currentTime || 0;
 	$('clock').textContent = whole ? clock(now) + ' / ' + clock(doc.duration) : clock(outTime(now, doc.cuts)) + ' / ' + clock(outTime(doc.duration, doc.cuts));
-	$('head').style.left = Math.min(100, (now / doc.duration) * 100) + '%';
+	$('head').style.left = $('whole_head').style.left = left(Math.min(now, doc.duration));
 	const item = doc.items.find((x) => !x.manual && now >= x.start && now < x.end);
 	const cut = whole && doc.items.find((x) => x.state === 'cut' && now >= x.start && now < x.end);
 	$('cutting').hidden = !cut;
@@ -422,11 +443,6 @@ function toggle() {
 	else video.pause();
 }
 $('play').onclick = toggle;
-$('volume').oninput = () => {
-	$('volume_text').textContent = $('volume').value + '%';
-	drawSave();
-	video.volume = Math.min(1, $('volume').value / 100);
-};
 
 /* ---------- 자를 곳 ---------- */
 
@@ -457,10 +473,12 @@ $('undo').onclick = async () => {
 	} else refresh();
 };
 
-function flip(item) {
+function flip(...items) {
 	remember();
-	if (item.manual) doc.manual = doc.manual.filter((m) => m.id !== item.id);
-	else doc.chosen[item.id] = item.state === 'cut' ? 'keep' : 'cut';
+	for (const item of items) {
+		if (item.manual) doc.manual = doc.manual.filter((m) => m.id !== item.id);
+		else doc.chosen[item.id] = item.state === 'cut' ? 'keep' : 'cut';
+	}
 	refresh();
 }
 
@@ -483,19 +501,17 @@ function refresh() {
 	doc.cuts = cutsOf(doc.items);
 	drawRows();
 	drawTimeline();
-	// 잘린 곳이 있을 때만 수정본이 있다
-	const none = !doc.cuts.length;
-	if (none !== $('view_result').hidden) setView(none);
-	$('view_result').hidden = none;
 	drawSave();
 	drawHead();
 	$('undo').disabled = !doc.history.length;
 }
 
-// 고친 것이 없으면 저장할 것도 없다
+// 잘린 곳이 없으면 소리 크기만 바꿔 저장할 수 있다
 function drawSave() {
-	const empty = outTime(doc.duration, doc.cuts) < 0.1;
-	$('save_open').disabled = empty || (!doc.cuts.length && $('volume').value === '100');
+	const none = !doc.cuts.length;
+	$('save_open').disabled = outTime(doc.duration, doc.cuts) < 0.1 || (none && !doc.has_audio);
+	$('save_open').className = 'btn go ' + (none ? 'soft' : 'main');
+	$('save_open').textContent = none ? '소리만 바꿔 저장' : '영상 저장';
 }
 
 function drawRows() {
@@ -506,15 +522,30 @@ function drawRows() {
 	const focus = document.activeElement?.dataset?.item;
 	$('rows').replaceChildren(...[...maybes, ...doc.items.filter((x) => x.state !== 'maybe')].map((item) => {
 		const at = el('button', { type: 'button', className: 'at number', textContent: clock(item.start), title: '이 곳만 재생', onclick: () => playAround(item) });
-		at.setAttribute('aria-label', clock(item.start) + ' ' + item.name + ', 이 곳만 재생');
+		at.setAttribute('aria-label', item.no + '번, ' + clock(item.start) + ' ' + item.name + ', 이 곳만 재생');
 		const state = el('button', { type: 'button', className: 'state', textContent: label[item.state], onclick: () => flip(item) });
 		state.dataset.item = item.id;
-		state.setAttribute('aria-label', clock(item.start) + ' ' + item.name + (item.state === 'cut' ? ', 잘림. 눌러서 남기기' : ', 눌러서 자르기'));
-		return el('div', { className: 'item ' + item.state }, at, el('div', { className: 'text' }, el('strong', { textContent: item.name }), el('span', { className: 'tag', textContent: tag[item.state] }), el('span', { className: 'said-text', textContent: item.said, title: item.said })), state);
+		state.setAttribute('aria-label', item.no + '번, ' + clock(item.start) + ' ' + item.name + (item.state === 'cut' ? ', 잘림. 눌러서 남기기' : ', 눌러서 자르기'));
+		const row = el('div', { className: 'item ' + item.state, onmouseenter: () => spot(item), onmouseleave: () => spot(null) }, el('span', { className: 'no ' + item.state, textContent: item.no }), at, el('div', { className: 'text' }, el('strong', { textContent: item.name }), el('span', { className: 'tag', textContent: tag[item.state] }), el('span', { className: 'said-text', textContent: item.said, title: item.said })), state);
+		row.addEventListener('focusin', () => spot(item));
+		row.addEventListener('focusout', () => spot(null));
+		row.dataset.no = item.no;
+		return row;
 	}));
 	$('none').hidden = !!doc.items.length;
 	$('rows').hidden = !doc.items.length;
 	if (focus) $('rows').querySelector('[data-item="' + CSS.escape(focus) + '"]')?.focus();
+}
+
+// 고른 곳을 목록과 띠에서 함께 표시한다
+function spot(item) {
+	$('spot').hidden = !item;
+	if (item) {
+		$('spot').style.left = left(item.start);
+		$('spot').style.width = left(item.end - item.start);
+	}
+	for (const mark of $('marks').children) mark.classList.toggle('hot', mark.item === item);
+	for (const row of $('rows').children) row.classList.toggle('hot', !!item && row.dataset.no === String(item.no));
 }
 
 const left = (time) => (time / doc.duration) * 100 + '%';
@@ -531,15 +562,33 @@ function wave(start, end) {
 	return d;
 }
 
+function pieceBox(p) {
+	const box = el('div', { className: 'piece ' + p.kind });
+	box.piece = p;
+	box.style.left = left(p.start);
+	box.style.width = 'max(2px, calc(' + left(p.end - p.start) + ' - 1px))';
+	box.innerHTML = '<svg viewBox="0 0 100 64" preserveAspectRatio="none" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" d="' + wave(p.start, p.end) + '"/></svg>';
+	return box;
+}
+
 function drawTimeline() {
 	$('pieces').replaceChildren(...piecesOf(doc.items, doc.duration).map((p) => {
-		const box = el('div', { className: 'piece ' + p.kind });
-		box.style.left = left(p.start);
-		box.style.width = 'max(2px, calc(' + left(p.end - p.start) + ' - 1px))';
-		box.innerHTML = '<svg viewBox="0 0 100 64" preserveAspectRatio="none" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" d="' + wave(p.start, p.end) + '"/></svg>';
+		const box = pieceBox(p);
+		if (p.kind === 'cut') box.title = '오른쪽 클릭하면 되살릴 수 있어요';
 		// 잘린 조각은 종이처럼 기울여 떨어뜨린다. 긴 조각은 띠 밖으로 나가지 않게 덜 기울인다
 		if (p.kind === 'cut') box.style.rotate = Math.min(8, 500 / (((p.end - p.start) / doc.duration) * track.clientWidth)) + 'deg';
 		return box;
+	}));
+	// 번호가 겹치면 앞의 것만 보인다. 고르면 가려진 번호도 보인다
+	let edge = -Infinity;
+	$('marks').replaceChildren(...doc.items.map((item) => {
+		const mark = el('span', { className: 'no ' + item.state, textContent: item.no });
+		const at = (((item.start + item.end) / 2) / doc.duration) * track.clientWidth;
+		mark.item = item;
+		mark.style.left = Math.max(11, Math.min(track.clientWidth - 11, at)) + 'px';
+		if (at < edge) mark.classList.add('under');
+		else edge = at + 23;
+		return mark;
 	}));
 	$('ticks').replaceChildren(...ticksOf(doc.duration).map((t) => {
 		const mark = el('span', { textContent: clock(t) });
@@ -548,6 +597,8 @@ function drawTimeline() {
 	}));
 	const lost = doc.duration - outTime(doc.duration, doc.cuts);
 	$('result_length').textContent = clock(doc.duration - lost);
+	$('view_result').disabled = !doc.found;
+	$('whole_piece').replaceChildren(pieceBox({ start: 0, end: doc.duration, kind: 'keep' }));
 	$('whole_length').textContent = clock(doc.duration);
 	$('cut_text').textContent = lost ? doc.cuts.length + '곳, ' + Math.max(1, Math.round(lost)) + '초를 잘라냈어요' : doc.items.length ? '아직 자른 곳이 없어요' : '';
 }
@@ -564,7 +615,19 @@ track.onpointerdown = (event) => {
 	track.setPointerCapture(event.pointerId);
 	drag = { x: event.clientX, time: timeAt(event) };
 };
+// 띠에 마우스를 올린 곳의 항목
+const itemAt = (event) => {
+	const piece = event.target.closest('.piece')?.piece;
+	const time = piece && piece.kind !== 'keep' ? Math.max(piece.start, Math.min(piece.end - 0.001, timeAt(event))) : timeAt(event);
+	return event.target.item || doc.items.find((x) => time >= x.start && time < x.end) || null;
+};
+track.onpointerleave = () => spot(null);
 track.onpointermove = (event) => {
+	if (!drag && doc.found) {
+		const item = itemAt(event);
+		spot(item);
+		if (item) $('rows').querySelector('[data-no="' + item.no + '"]')?.scrollIntoView({ block: 'nearest' });
+	}
 	$('drag').hidden = !isDrag(event);
 	if (!isDrag(event)) return;
 	const time = timeAt(event);
@@ -578,16 +641,65 @@ track.onpointerup = (event) => {
 	const [start, end] = [Math.min(time, drag.time), Math.max(time, drag.time)];
 	const dragged = isDrag(event);
 	track.onpointercancel();
-	if (!dragged) return seek(time);
+	if (!dragged) {
+		if (doc.found) setView(false);
+		return seek(time);
+	}
 	remember();
 	doc.manual = [...doc.manual, { id: 'm' + Date.now(), start, end }];
 	refresh();
+};
+
+$('whole').onclick = (event) => {
+	const box = $('whole').getBoundingClientRect();
+	setView(true);
+	seek(Math.max(0, Math.min(1, (event.clientX - box.left) / box.width)) * doc.duration);
+};
+
+// 띠의 조각을 오른쪽 클릭하면 되살리기(잘린 곳) 또는 자르기(확인할 곳, 남긴 곳)
+const menu = $('menu');
+const closeMenu = () => { menu.hidden = true; };
+track.addEventListener('contextmenu', (event) => {
+	closeMenu();
+	if (!doc.found) return;
+	const piece = event.target.closest('.piece')?.piece;
+	const one = itemAt(event);
+	// 겹쳐서 한 조각이 된 곳은 함께 되살린다. 번호를 누르면 그 번호만
+	const items = piece && piece.kind !== 'keep'
+		? doc.items.filter((x) => x.state === piece.kind && x.start < piece.end && x.end > piece.start)
+		: one ? [one] : [];
+	if (!items.length) return;
+	$('menu_flip').textContent = items.map((x) => x.no + '번').join(', ') + (items[0].state === 'cut' ? ' 되살리기' : ' 자르기');
+	$('menu_flip').onclick = () => { closeMenu(); flip(...items); };
+	$('menu_play').onclick = () => { closeMenu(); playAround({ start: items[0].start, end: Math.max(...items.map((x) => x.end)) }); };
+	menu.hidden = false;
+	menu.style.left = Math.min(event.clientX, innerWidth - menu.offsetWidth - 8) + 'px';
+	menu.style.top = Math.min(event.clientY, innerHeight - menu.offsetHeight - 8) + 'px';
+	$('menu_flip').focus();
+});
+document.addEventListener('pointerdown', (event) => { if (!menu.contains(event.target)) closeMenu(); });
+window.addEventListener('blur', closeMenu);
+window.addEventListener('resize', closeMenu);
+menu.onkeydown = (event) => {
+	event.stopPropagation();
+	if (event.code === 'Escape' || event.code === 'Tab') closeMenu();
+	if (event.code === 'ArrowUp' || event.code === 'ArrowDown') (document.activeElement === $('menu_flip') ? $('menu_play') : $('menu_flip')).focus();
 };
 
 /* ---------- 저장 ---------- */
 
 const dialog = $('save');
 const part = (name) => { for (const id of ['save_ask', 'save_work', 'save_done']) $(id).hidden = id !== name; };
+
+function drawVolume() {
+	$('volume').value = doc.volume;
+	$('volume_text').textContent = doc.volume === 100 ? '원래 소리 그대로' : doc.volume ? '원래의 ' + doc.volume + '%' : '소리 없음';
+}
+$('volume').oninput = () => {
+	doc.volume = Number($('volume').value);
+	$('save_error').hidden = true;
+	drawVolume();
+};
 
 $('save_open').onclick = async () => {
 	video.pause();
@@ -596,6 +708,9 @@ $('save_open').onclick = async () => {
 	$('save_name').value = doc.out.name;
 	$('save_dir').textContent = doc.out.dir;
 	$('save_error').hidden = true;
+	$('volume_box').hidden = !doc.has_audio;
+	$('volume_box').open = !doc.cuts.length || doc.volume !== 100;
+	drawVolume();
 	part('save_ask');
 	dialog.showModal();
 };
@@ -609,16 +724,22 @@ $('save_pick').onclick = async () => {
 $('save_cancel').onclick = $('done_back').onclick = () => dialog.close();
 $('save_ask').onsubmit = async (event) => {
 	event.preventDefault();
+	if (!doc.cuts.length && doc.volume === 100) {
+		$('save_error').textContent = doc.has_audio ? '바뀐 것이 없어요. 소리 크기를 바꾸거나, 취소하고 자를 곳을 골라 주세요.' : '바뀐 것이 없어요. 취소하고 자를 곳을 골라 주세요.';
+		$('save_error').hidden = false;
+		$('save_error').scrollIntoView({ block: 'nearest' });
+		return;
+	}
 	const mode = dialog.querySelector('[name=mode]:checked').value;
 	doc.out.name = $('save_name').value.trim().replace(/\.mp4$/i, '');
-	const args = { path: doc.path, dir: doc.out.dir, name: doc.out.name, cuts: doc.cuts, mode, volume: $('volume').value / 100, overwrite: doc.out.overwrite === doc.out.dir + '/' + doc.out.name };
+	const args = { path: doc.path, dir: doc.out.dir, name: doc.out.name, cuts: doc.cuts, mode, volume: doc.volume / 100, overwrite: doc.out.overwrite === doc.out.dir + '/' + doc.out.name };
 	bar('save_bar', 0);
 	$('save_pct').textContent = '0%';
 	part('save_work');
 	try {
 		const done = await invoke('export', args);
 		$('done_name').textContent = done.name;
-		$('done_text').textContent = clock(done.duration) + ', ' + doc.out.dir + (done.mode === mode ? '' : ' (이 영상은 빠르게 저장할 수 없어서 정확하게 저장했어요)');
+		$('done_text').textContent = clock(done.duration) + ', ' + doc.out.dir + (done.mode !== mode ? ' (이 영상은 빠르게 저장할 수 없어서 정확하게 저장했어요)' : mode === 'fast' ? ' 자른 곳을 한 번 들어 보세요.' : '');
 		doc.saved = done.path;
 		doc.out = null;
 		part('save_done');

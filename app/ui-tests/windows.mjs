@@ -82,7 +82,7 @@ try {
 	await page.waitForFunction(() => document.querySelector('#video').videoWidth > 0, null, { timeout: 20000 });
 	await page.waitForTimeout(1000);
 	assert.ok(await page.locator('#work_stop').isHidden());
-	assert.ok(await page.locator('#view_result').isHidden());
+	assert.ok(await page.locator('#view_result').isDisabled());
 	await shot('check');
 	console.log('먼저 확인:', await page.textContent('#file_name'), await page.textContent('#whole_length'));
 	const frame = await page.evaluate((path) => window.__TAURI__.core.invoke('video_frame', { path, at: 1 }), sample);
@@ -125,6 +125,27 @@ try {
 	const saved = join(dirname(sample), await page.textContent('#done_name'));
 	assert.ok(statSync(saved).size > 100000);
 	console.log('저장됨:', saved, await page.textContent('#done_text'));
+
+	// 로고를 누르면 첫 화면으로, 하던 영상으로 돌아가면 고친 것이 그대로
+	await page.click('#done_back');
+	const rows = await page.locator('.item').count();
+	await page.click('#first');
+	await page.locator('#pick').waitFor();
+	await page.click('#step1 [data-back]');
+	await page.locator('#save_open').waitFor();
+	assert.equal(await page.locator('.item').count(), rows);
+	// 띠의 잘린 조각을 오른쪽 클릭하면 되살리기
+	assert.deepEqual(await page.locator('#marks .no').allTextContents(), (await page.locator('#rows .no').allTextContents()).sort((a, b) => a - b));
+	const cuts = await page.locator('#pieces .cut').count();
+	await page.locator('#pieces .cut').first().click({ button: 'right' });
+	await page.locator('#menu_flip', { hasText: '되살리기' }).click();
+	assert.equal(await page.locator('#pieces .cut').count(), cuts - 1);
+	// 원본 줄은 자르지 않은 그대로
+	assert.equal(await page.locator('#whole .piece').count(), 1);
+	await page.click('#undo');
+	assert.equal(await page.locator('#pieces .cut').count(), cuts);
+	console.log('오른쪽 클릭으로 되살리고 되돌림');
+	console.log('로고로 첫 화면에 갔다가 하던 영상으로 돌아옴');
 
 	// 껐다 켜기: 24시간 안에는 아이콘으로 열리고, 관리자가 막으면 바로 잠김
 	app.kill();
