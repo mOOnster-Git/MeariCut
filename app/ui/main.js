@@ -108,6 +108,26 @@ $('update_go').onclick = async () => {
 $('engine_retry').onclick = getEngine;
 $('home').onclick = () => invoke('open_home').catch(toast);
 
+/* ---------- 위·아래 (홈페이지에서 받은 로고, 공지, 링크. 비어 있으면 기본 모습) ---------- */
+
+const FOOT = $('foot_text').textContent;
+const openLink = (url) => () => invoke('open_link', { url }).catch(toast);
+
+function drawScreen({ logo, maker, notice, foot, links, support }) {
+	if (logo) $('logo').src = logo;
+	$('logo').hidden = !logo;
+	$('logo').nextElementSibling.hidden = !!logo;
+	$('maker').src = maker || 'moonster.svg';
+	$('foot_text').textContent = foot || FOOT;
+	$('links').replaceChildren(...links.map((link) => el('button', { type: 'button', className: 'link', textContent: link.text, onclick: openLink(link.url) })));
+	$('support_open').hidden = !support;
+	const [text, more] = $('notice').children;
+	text.textContent = notice.text;
+	more.hidden = !notice.url;
+	more.onclick = openLink(notice.url);
+	$('notice').hidden = !notice.text;
+}
+
 /* ---------- 찾을 말 ---------- */
 
 const active = () => words.filter((w) => w.on).map((w) => w.text);
@@ -516,6 +536,7 @@ listen('tauri://drag-drop', ({ payload }) => {
 
 /* ---------- 시작 ---------- */
 
+listen('screen', ({ payload }) => drawScreen(payload));
 listen('access', ({ payload }) => access(payload));
 listen('progress', ({ payload: { job, stage, percent, text } }) => {
 	if (job === 'engine') { bar('engine_bar', percent); $('engine_text').textContent = text; }
@@ -524,4 +545,5 @@ listen('progress', ({ payload: { job, stage, percent, text } }) => {
 });
 show('wait');
 invoke('version').then((version) => { $('version').textContent = version; });
+invoke('screen').then(drawScreen);
 invoke('access').then(access);

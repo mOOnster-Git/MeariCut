@@ -9,7 +9,7 @@
 </head>
 <body>
 <header class="top">
-	<span class="logo">메아리컷</span>
+	<span class="logo"><img id="logo" alt="메아리컷" hidden><span>메아리컷</span></span>
 	<span class="top-file" data-view="work edit"><strong id="file_name"></strong> <span class="sub" id="file_length"></span></span>
 	<span class="grow"></span>
 	<span class="top-group" data-view="open">
@@ -22,6 +22,8 @@
 		<button type="button" class="btn main" id="save_open">영상 저장</button>
 	</span>
 </header>
+
+<div data-view="open"><p class="notice" id="notice" hidden><span></span><button type="button" class="link">자세히 보기</button></p></div>
 
 <main class="center" data-view="wait">
 	<p class="big" role="status">회원 확인 중이에요</p>
@@ -61,8 +63,9 @@
 	</section>
 </main>
 <footer class="foot" data-view="open">
-	<span class="grow">영상은 이 컴퓨터 안에서만 처리해요. 인터넷으로 보내지 않아요.</span>
-	<span class="maker"><img src="moonster.svg" width="89" height="36" alt="mOOnster"><span class="sub" id="version"></span></span>
+	<span class="grow" id="foot_text">영상은 이 컴퓨터 안에서만 처리해요. 인터넷으로 보내지 않아요.</span>
+	<span class="links" id="links"></span>
+	<span class="maker"><img id="maker" src="moonster.svg" height="36" alt="mOOnster"><span class="sub" id="version"></span></span>
 	<button type="button" class="btn support" id="support_open"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 17.5 8.8 16.4C4.4 12.5 2 10.2 2 7.2A4.2 4.2 0 0 1 6.3 3c1.4 0 2.8.7 3.7 1.8A4.9 4.9 0 0 1 13.7 3 4.2 4.2 0 0 1 18 7.2c0 3-2.4 5.3-6.8 9.2z"/></svg>후원하기</button>
 </footer>
 

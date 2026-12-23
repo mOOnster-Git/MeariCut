@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use mearicut_engine::license::Access;
 use mearicut_engine::media::{Mode, Range};
+use mearicut_engine::screen::{self, Screen};
 use mearicut_engine::sound::{self, Loudness};
 use mearicut_engine::speech::{Speech, Transcript};
 use mearicut_engine::{model, triggers, Error};
@@ -63,6 +64,20 @@ pub fn access(state: State<App>) -> Access {
 #[tauri::command]
 pub fn open_home(app: AppHandle, state: State<App>) -> Reply<()> {
     app.opener().open_url(state.license.home(), None::<&str>).map_err(|_| "홈페이지를 열지 못했어요. 브라우저에서 직접 열어 주세요.".into())
+}
+
+/// 위·아래에 보일 것 (마지막으로 받은 내용). 새로 받으면 screen 이벤트로 다시 알린다
+#[tauri::command]
+pub fn screen(state: State<App>) -> Screen {
+    state.screen.lock().unwrap().clone()
+}
+
+#[tauri::command]
+pub fn open_link(app: AppHandle, url: String) -> Reply<()> {
+    if !screen::allowed(&url) {
+        return Err("열 수 없는 주소예요.".into());
+    }
+    app.opener().open_url(url, None::<&str>).map_err(|_| "페이지를 열지 못했어요. 브라우저에서 직접 열어 주세요.".into())
 }
 
 #[tauri::command]

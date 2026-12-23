@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use mearicut_engine::license::{Access, License};
 use mearicut_engine::media::Ffmpeg;
+use mearicut_engine::screen::Screen;
 use mearicut_engine::sound::Loudness;
 use mearicut_engine::speech::Speech;
 use mearicut_engine::triggers::Word;
@@ -18,6 +19,7 @@ use tauri_plugin_deep_link::DeepLinkExt;
 pub struct App {
     license: License,
     access: Mutex<Access>,
+    screen: Mutex<Screen>,
     ffmpeg: Ffmpeg,
     models: std::path::PathBuf,
     speech: Mutex<Option<Arc<Speech>>>,
@@ -105,6 +107,7 @@ fn main() {
             app.manage(App {
                 license: License::new(&data, &app.package_info().version.to_string()),
                 access: Mutex::new(Access::Checking),
+                screen: Mutex::new(Screen::load(&data)),
                 ffmpeg: Ffmpeg::new(exe, cache.join("work")),
                 models: data.join("models"),
                 speech: Mutex::new(None),
@@ -132,6 +135,14 @@ fn main() {
                     });
                 }
             }
+            // 위·아래를 새로 받는다. 못 받으면 마지막으로 받은 것을 그대로 보여 준다
+            let screen_handle = handle.clone();
+            std::thread::spawn(move || {
+                if let Some(screen) = Screen::fetch(&data) {
+                    *screen_handle.state::<App>().screen.lock().unwrap() = screen.clone();
+                    let _ = screen_handle.emit("screen", screen);
+                }
+            });
             // 켜 둔 동안 1시간마다 다시 확인
             std::thread::spawn(move || loop {
                 std::thread::sleep(Duration::from_secs(3600));
@@ -146,6 +157,8 @@ fn main() {
             commands::version,
             commands::access,
             commands::open_home,
+            commands::screen,
+            commands::open_link,
             commands::engine_ready,
             commands::engine_download,
             commands::pick_video,
