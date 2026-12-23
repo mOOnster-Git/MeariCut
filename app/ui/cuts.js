@@ -19,6 +19,11 @@ export function cutsOf(items) {
 	return out;
 }
 
+/** 원본의 시각이 완성본에서는 몇 초인지 (잘린 곳 안이면 자른 지점) */
+export function outTime(time, cuts) {
+	return time - cuts.reduce((sum, c) => sum + Math.max(0, Math.min(time, c.end) - c.start), 0);
+}
+
 /** 타임라인 조각: 남길 곳, 잘린 곳, 확인할 곳 */
 export function piecesOf(items, duration) {
 	const cuts = cutsOf(items);

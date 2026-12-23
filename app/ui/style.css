@@ -77,14 +77,20 @@ button:focus-visible,input:focus-visible,.rows:focus-visible{outline:3px solid v
 
 .edit{flex:1;display:flex;gap:14px;padding:14px 20px;min-height:380px}
 .preview{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px}
+.views button{min-height:52px;border:0;border-radius:12px;background:var(--soft);color:var(--soft-ink);font-size:18px;font-weight:700}
+.views button:hover{background:var(--mint-soft)}
+.views button[aria-pressed=true]{background:var(--brand);color:#fff}
+.views span{margin-left:4px;font-weight:400}
 .screen{position:relative;flex:1;min-height:180px;background:#0D1F1C}
 .screen video,.screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .screen-note{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;color:#fff;font-size:18px;text-align:center}
 .said{position:absolute;left:50%;bottom:16px;max-width:90%;transform:translateX(-50%);padding:8px 16px;border-radius:10px;background:var(--panel);font-size:18px;font-weight:700;text-align:center}
 .said.cut{background:var(--cut);color:var(--cut-ink)}
+.cutting{position:absolute;inset:0;padding-top:14px;border:8px solid var(--cut-wave);text-align:center;pointer-events:none}
+.cutting strong{display:inline-block;max-width:90%;padding:8px 18px;border-radius:10px;background:var(--cut-wave);color:#fff;font-size:20px}
 .controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 14px}
 .controls label{display:flex;align-items:center;gap:8px;min-height:44px}
-.controls input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--brand)}
 .controls input[type=range]{width:110px;accent-color:var(--brand)}
 #volume_text{min-width:46px}
 .play{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:var(--ink);color:#fff}
@@ -163,6 +169,8 @@ dialog .title:focus{outline:none}
 @media (max-height:740px){
 	.top{min-height:56px;padding:6px 20px}
 	.edit{padding:10px 20px}
+	.views{padding:6px}
+	.views button{min-height:44px}
 	.check{gap:12px;padding:16px 20px}
 	.list{gap:8px;padding-top:12px}
 	.list h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

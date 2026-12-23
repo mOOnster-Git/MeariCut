@@ -1,4 +1,4 @@
-import { clock, cutsOf, piecesOf, itemsOf, ticksOf } from './cuts.js';
+import { clock, cutsOf, outTime, piecesOf, itemsOf, ticksOf } from './cuts.js';
 
 const { invoke, convertFileSrc } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
@@ -18,6 +18,8 @@ let recent = read('recent', []);
 let doc = null;                // 열린 영상
 let candidate = null;          // 맞는지 확인하고 있는 영상 (아직 자를 곳을 찾지 않음)
 let analyzing = false;
+let whole = false;             // 원본을 보는 중 (아니면 잘린 곳을 뺀 완성본)
+let stopAt = null;             // 한 곳만 들어 볼 때 멈출 시각
 let updating = false;
 
 /* ---------- 공통 ---------- */
@@ -245,6 +247,7 @@ async function analyze() {
 		doc = { path, name, ...result, chosen: {}, manual: [], history: [], items: [], out: null };
 		if (!opened) return;
 		show('edit');
+		setView(false);
 		drawWords();
 		loadPreview();
 		refresh();
@@ -336,9 +339,18 @@ video.onplay = video.onpause = () => {
 };
 video.ontimeupdate = video.onseeked = drawHead;
 
+function setView(next) {
+	whole = next;
+	$('view_whole').setAttribute('aria-pressed', whole);
+	$('view_result').setAttribute('aria-pressed', !whole);
+}
+$('view_whole').onclick = () => { setView(true); drawHead(); };
+$('view_result').onclick = () => { setView(false); drawHead(); };
+
 function follow() {
 	if (video.paused) return;
-	if ($('skip').checked) {
+	if (stopAt !== null && video.currentTime >= stopAt) return video.pause();
+	if (!whole) {
 		const cut = doc.cuts.find((c) => video.currentTime >= c.start && video.currentTime < c.end - 0.03);
 		if (cut) {
 			if (cut.end >= doc.duration - 0.05) video.pause();
@@ -352,10 +364,13 @@ function follow() {
 function drawHead() {
 	if (!doc) return;
 	const now = video.currentTime || 0;
-	$('clock').textContent = clock(now) + ' / ' + clock(doc.duration);
+	$('clock').textContent = whole ? clock(now) + ' / ' + clock(doc.duration) : clock(outTime(now, doc.cuts)) + ' / ' + clock(outTime(doc.duration, doc.cuts));
 	$('head').style.left = Math.min(100, (now / doc.duration) * 100) + '%';
 	const item = doc.items.find((x) => !x.manual && now >= x.start && now < x.end);
-	$('said').hidden = !item;
+	const cut = whole && doc.items.find((x) => x.state === 'cut' && now >= x.start && now < x.end);
+	$('cutting').hidden = !cut;
+	if (cut) $('cutting_text').textContent = '잘릴 부분: ' + cut.name;
+	$('said').hidden = !item || !!cut;
 	if (item) {
 		$('said').textContent = item.said;
 		$('said').className = 'said' + (item.state === 'cut' ? ' cut' : '');
@@ -364,6 +379,7 @@ function drawHead() {
 
 function toggle() {
 	if (!video.getAttribute('src')) return;
+	stopAt = null;
 	if (video.paused) video.play().catch(() => {});
 	else video.pause();
 }
@@ -409,7 +425,16 @@ function flip(item) {
 	refresh();
 }
 
+// 찾은 곳의 앞뒤만 재생한다
+function playAround(item) {
+	seek(Math.max(0, item.start - 1.5));
+	if (!video.getAttribute('src')) return;
+	stopAt = Math.min(doc.duration, item.end + 1.5);
+	video.play().catch(() => {});
+}
+
 function seek(time) {
+	stopAt = null;
 	video.currentTime = time;
 	drawHead();
 }
@@ -431,8 +456,8 @@ function drawRows() {
 	$('maybe_count').textContent = maybes.length ? maybes.length + '곳은 확인해 주세요' : '';
 	const focus = document.activeElement?.dataset?.item;
 	$('rows').replaceChildren(...[...maybes, ...doc.items.filter((x) => x.state !== 'maybe')].map((item) => {
-		const at = el('button', { type: 'button', className: 'at number', textContent: clock(item.start), onclick: () => seek(Math.max(0, item.start - 1)) });
-		at.setAttribute('aria-label', clock(item.start) + '로 이동');
+		const at = el('button', { type: 'button', className: 'at number', textContent: clock(item.start), title: '이 곳만 재생', onclick: () => playAround(item) });
+		at.setAttribute('aria-label', clock(item.start) + ' ' + item.name + ', 이 곳만 재생');
 		const state = el('button', { type: 'button', className: 'state', textContent: label[item.state], onclick: () => flip(item) });
 		state.dataset.item = item.id;
 		state.setAttribute('aria-label', clock(item.start) + ' ' + item.name + (item.state === 'cut' ? ', 잘림. 눌러서 남기기' : ', 눌러서 자르기'));
@@ -466,7 +491,7 @@ function drawTimeline() {
 	}));
 	// 이름표가 겹치면 하나만 보인다. 확인할 곳이 먼저 (목록에는 모두 있음)
 	$('tabs').replaceChildren(...doc.items.map((item) => {
-		const tab = el('button', { type: 'button', className: item.state, textContent: item.name, title: '이 곳 보기', onclick: () => seek(Math.max(0, item.start - 1)), tabIndex: -1 });
+		const tab = el('button', { type: 'button', className: item.state, textContent: item.name, title: '이 곳만 재생', onclick: () => playAround(item), tabIndex: -1 });
 		tab.style.left = left(item.start);
 		return tab;
 	}));
@@ -481,8 +506,9 @@ function drawTimeline() {
 		mark.style.left = left(t);
 		return mark;
 	}));
-	const lost = doc.cuts.reduce((sum, c) => sum + c.end - c.start, 0);
-	$('out_length').textContent = clock(doc.duration - lost);
+	const lost = doc.duration - outTime(doc.duration, doc.cuts);
+	$('out_length').textContent = $('result_length').textContent = clock(doc.duration - lost);
+	$('whole_length').textContent = clock(doc.duration);
 	$('cut_text').textContent = lost ? doc.cuts.length + '곳, ' + Math.max(1, Math.round(lost)) + '초를 잘라냈어요' : '아직 자른 곳이 없어요';
 	$('save_open').disabled = doc.duration - lost < 0.1;
 }

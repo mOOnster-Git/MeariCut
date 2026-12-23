@@ -105,6 +105,15 @@ try {
 	await page.waitForFunction(() => document.querySelector('#video').currentTime > 1);
 	await page.click('#play');
 	console.log('미리보기 재생됨');
+	assert.equal(await page.getAttribute('#view_result', 'aria-pressed'), 'true');
+	await page.click('#view_whole');
+	await page.locator('.item.cut .at').first().click();
+	await page.locator('#cutting').waitFor({ timeout: 10000 });
+	await shot('whole');
+	await page.waitForFunction(() => document.querySelector('#video').paused, null, { timeout: 15000 });
+	console.log('원본에서는 잘릴 부분을 표시함:', await page.textContent('#cutting_text'));
+	await page.click('#view_result');
+	await page.locator('#cutting').waitFor({ state: 'hidden' });
 
 	await page.click('#save_open');
 	await page.waitForTimeout(300);
