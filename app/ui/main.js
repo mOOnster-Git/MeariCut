@@ -59,7 +59,7 @@ function drawSteps() {
 		back.lastElementChild.textContent = before ? before.name : '';
 	}
 	$('raw').hidden = found;
-	$('hint').hidden = $('volume_box').hidden = !found;
+	$('hint').hidden = !found;
 	$('file_name').textContent = $('file_name').title = doc ? doc.name : '';
 }
 
@@ -252,7 +252,7 @@ async function openVideo(path) {
 		const info = await invoke('open_video', { path });
 		if (turn !== asking || analyzing) return;
 		if (doc?.found) before = doc;
-		doc = { path, name: path.split(/[\\/]/).pop(), ...info, found: false, wave: [], lines: [], hits: [], chosen: {}, manual: [], history: [], items: [], cuts: [], out: null };
+		doc = { path, name: path.split(/[\\/]/).pop(), ...info, found: false, wave: [], lines: [], hits: [], chosen: {}, manual: [], history: [], items: [], cuts: [], volume: 100, out: null };
 	} catch (message) {
 		if (turn === asking && message) toast(message);
 		return;
@@ -441,11 +441,6 @@ function toggle() {
 	else video.pause();
 }
 $('play').onclick = toggle;
-$('volume').oninput = () => {
-	$('volume_text').textContent = $('volume').value + '%';
-	drawSave();
-	video.volume = Math.min(1, $('volume').value / 100);
-};
 
 /* ---------- 자를 곳 ---------- */
 
@@ -513,10 +508,12 @@ function refresh() {
 	$('undo').disabled = !doc.history.length;
 }
 
-// 고친 것이 없으면 저장할 것도 없다
+// 잘린 곳이 없으면 소리 크기만 바꿔 저장할 수 있다
 function drawSave() {
-	const empty = outTime(doc.duration, doc.cuts) < 0.1;
-	$('save_open').disabled = empty || (!doc.cuts.length && $('volume').value === '100');
+	const none = !doc.cuts.length;
+	$('save_open').disabled = outTime(doc.duration, doc.cuts) < 0.1 || (none && !doc.has_audio);
+	$('save_open').className = 'btn go ' + (none ? 'soft' : 'main');
+	$('save_open').textContent = none ? '소리만 바꿔 저장' : '영상 저장';
 }
 
 function drawRows() {
@@ -680,6 +677,16 @@ menu.onkeydown = (event) => {
 const dialog = $('save');
 const part = (name) => { for (const id of ['save_ask', 'save_work', 'save_done']) $(id).hidden = id !== name; };
 
+function drawVolume() {
+	$('volume').value = doc.volume;
+	$('volume_text').textContent = doc.volume === 100 ? '원래 소리 그대로' : doc.volume ? '원래의 ' + doc.volume + '%' : '소리 없음';
+}
+$('volume').oninput = () => {
+	doc.volume = Number($('volume').value);
+	$('save_error').hidden = true;
+	drawVolume();
+};
+
 $('save_open').onclick = async () => {
 	video.pause();
 	doc.out = doc.out || (await invoke('default_output', { path: doc.path }));
@@ -687,6 +694,9 @@ $('save_open').onclick = async () => {
 	$('save_name').value = doc.out.name;
 	$('save_dir').textContent = doc.out.dir;
 	$('save_error').hidden = true;
+	$('volume_box').hidden = !doc.has_audio;
+	$('volume_box').open = !doc.cuts.length || doc.volume !== 100;
+	drawVolume();
 	part('save_ask');
 	dialog.showModal();
 };
@@ -700,9 +710,15 @@ $('save_pick').onclick = async () => {
 $('save_cancel').onclick = $('done_back').onclick = () => dialog.close();
 $('save_ask').onsubmit = async (event) => {
 	event.preventDefault();
+	if (!doc.cuts.length && doc.volume === 100) {
+		$('save_error').textContent = doc.has_audio ? '바뀐 것이 없어요. 소리 크기를 바꾸거나, 취소하고 자를 곳을 골라 주세요.' : '바뀐 것이 없어요. 취소하고 자를 곳을 골라 주세요.';
+		$('save_error').hidden = false;
+		$('save_error').scrollIntoView({ block: 'nearest' });
+		return;
+	}
 	const mode = dialog.querySelector('[name=mode]:checked').value;
 	doc.out.name = $('save_name').value.trim().replace(/\.mp4$/i, '');
-	const args = { path: doc.path, dir: doc.out.dir, name: doc.out.name, cuts: doc.cuts, mode, volume: $('volume').value / 100, overwrite: doc.out.overwrite === doc.out.dir + '/' + doc.out.name };
+	const args = { path: doc.path, dir: doc.out.dir, name: doc.out.name, cuts: doc.cuts, mode, volume: doc.volume / 100, overwrite: doc.out.overwrite === doc.out.dir + '/' + doc.out.name };
 	bar('save_bar', 0);
 	$('save_pct').textContent = '0%';
 	part('save_work');

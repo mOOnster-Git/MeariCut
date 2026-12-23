@@ -92,7 +92,7 @@
 		<div class="tabs"><div class="views" role="group" aria-label="볼 영상">
 			<button type="button" id="view_whole" aria-pressed="true">원본 <span class="number" id="whole_length"></span></button>
 			<button type="button" id="view_result" aria-pressed="false" hidden>수정본 <span class="number" id="result_length"></span></button>
-		</div><span class="hint" id="hint" hidden>아래 띠를 드래그하면 자르고, 오른쪽 클릭하면 되살려요</span></div>
+		</div></div>
 		<section class="photo" aria-label="미리보기">
 			<div class="screen">
 				<img id="frame" alt="영상의 한 장면" hidden>
@@ -105,7 +105,7 @@
 				<button type="button" class="play" id="play" aria-label="재생"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5 2.5v15L17.5 10z"/></svg></button>
 				<strong class="number" id="clock"></strong>
 				<span class="grow"></span>
-				<label id="volume_box" hidden>저장할 소리 크기 <input type="range" id="volume" min="0" max="200" step="5" value="100"><strong class="number" id="volume_text">100%</strong></label>
+				<span class="hint" id="hint" hidden>아래 띠를 드래그하면 자르고, 오른쪽 클릭하면 되살려요</span>
 			</div>
 		</section>
 		<section class="time" aria-label="타임라인">
@@ -131,8 +131,14 @@
 			<label><input type="radio" name="mode" value="exact" checked><strong>정확하게</strong><span>자른 지점이 딱 맞아요. 시간이 더 걸려요.</span></label>
 			<label><input type="radio" name="mode" value="fast"><strong>빠르게</strong><span>화질은 그대로예요. 자른 지점이 1초쯤 어긋날 수 있어요.</span></label>
 		</fieldset>
+		<details class="more" id="volume_box">
+			<summary>소리 크기 바꾸기<span class="sub number" id="volume_text"></span></summary>
+			<input type="range" id="volume" min="0" max="200" step="5" value="100" aria-label="저장할 소리 크기">
+			<div class="scale" aria-hidden="true"><span>작게</span><span>원래 소리</span><span>크게</span></div>
+			<p class="sub">바꾼 소리는 저장한 영상에서 들을 수 있어요.</p>
+		</details>
 		<p class="error" id="save_error" role="alert" hidden></p>
-		<div class="row end"><button type="button" class="btn quiet" id="save_cancel">취소</button><button class="btn main large">영상 저장</button></div>
+		<div class="row end stay"><button type="button" class="btn quiet" id="save_cancel">취소</button><button class="btn main large">영상 저장</button></div>
 	</form>
 	<div id="save_work" hidden>
 		<h2 class="title">저장하고 있어요</h2>

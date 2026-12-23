@@ -8,7 +8,6 @@ h1,h2,p,fieldset{margin:0;padding:0;border:0}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 button:focus-visible,input:focus-visible,.rows:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-.controls label:focus-within{border-radius:8px}
 .grow{flex:1}
 .sub{color:var(--sub)}
 .number{font-variant-numeric:tabular-nums}
@@ -116,9 +115,6 @@ button:focus-visible,input:focus-visible,.rows:focus-visible{outline:3px solid v
 .cutting{position:absolute;inset:0;padding-top:14px;border:8px solid var(--brand);text-align:center;pointer-events:none}
 .cutting strong{display:inline-block;max-width:90%;padding:8px 18px;border-radius:4px;background:var(--brand);color:#fff;font-size:20px}
 .controls{flex:none;display:flex;align-items:center;gap:14px;padding-top:6px}
-.controls label{display:flex;align-items:center;gap:8px;min-height:44px}
-.controls input[type=range]{width:110px;accent-color:var(--ink)}
-#volume_text{min-width:46px}
 .play{flex:none;display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:var(--ink);color:#fff}
 .play:disabled{background:var(--off);color:var(--off-ink);cursor:default}
 
@@ -171,6 +167,8 @@ dialog{width:min(560px,calc(100vw - 40px));padding:28px;border:0;border-radius:8
 dialog::backdrop{background:rgba(23,50,77,.6)}
 #save_ask,#save_work,#save_done{display:flex;flex-direction:column;gap:18px}
 dialog .title{font-size:28px}
+.stay{position:sticky;bottom:-28px;margin-bottom:-28px;padding:12px 0 28px;background:#fff}
+#save_error{scroll-margin-bottom:100px}
 dialog .title:focus{outline:none}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .row.end{justify-content:flex-end}
@@ -187,6 +185,15 @@ dialog .title:focus{outline:none}
 .modes input{position:absolute;opacity:0}
 .modes strong{font-size:18px}
 .modes span{color:var(--soft-ink)}
+.more summary{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:700}
+.more summary::before{content:"";width:9px;height:9px;margin:0 4px;border:solid var(--ink);border-width:0 2.5px 2.5px 0;rotate:-45deg}
+.more[open] summary::before{rotate:45deg}
+.more summary span{margin-left:auto;font-weight:400}
+.more summary:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+.more input{display:block;width:100%;height:32px;margin:0;accent-color:var(--ink)}
+.scale{display:grid;grid-template-columns:1fr 1fr 1fr;margin-bottom:6px}
+.scale span:nth-child(2){text-align:center}
+.scale span:nth-child(3){text-align:right}
 .error{color:var(--brand-dark);font-weight:700}
 .done-text{font-size:18px;word-break:break-all}
 #support{width:min(420px,calc(100vw - 40px));text-align:center}
@@ -224,7 +231,8 @@ dialog .title:focus{outline:none}
 	.fill{gap:6px}
 	.rows{margin:0 -16px}
 	.item{padding:2px 16px}
-	.btn.go{min-height:48px;font-size:20px}
+	.btn.go,.btn.go.soft{min-height:44px}
+	.btn.go{font-size:20px}
 	.none{padding:8px 12px;gap:2px}
 	.none strong{font-size:16px}
 	.step.edit .words{max-height:150px}
