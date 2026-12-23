@@ -9,7 +9,7 @@
 </head>
 <body>
 <header class="top">
-	<span class="logo"><img id="logo" alt="메아리컷" hidden><span>메아리컷</span></span>
+	<button type="button" class="logo" id="first" title="첫 화면으로"><img id="logo" alt="메아리컷" hidden><span>메아리컷</span></button>
 	<span class="grow"></span>
 	<span class="top-group" data-view="home">
 		<span class="top-update" id="update" hidden><span id="update_text"></span><button type="button" class="btn" id="update_go">지금 업데이트</button></span>
@@ -42,6 +42,7 @@
 		<section class="step" id="step1">
 			<h1 class="step-title"><span class="num" aria-hidden="true">1</span>영상 넣기</h1>
 			<div class="fill" data-when="now">
+				<button type="button" class="btn soft back" data-back hidden>하던 영상으로 돌아가기<span class="sub"></span></button>
 				<div class="recent-head"><h2 id="recent_title" tabindex="-1">최근 영상</h2><button type="button" class="link" id="recent_clear" title="목록에서만 지워요. 영상 파일은 그대로 있어요.">모두 지우기</button></div>
 				<div class="recent" id="recent"></div>
 			</div>
@@ -60,7 +61,7 @@
 			</div>
 			<button type="button" class="link" data-when="edit" id="words_close">다 바꿨어요</button>
 			<div class="fill end" data-when="now">
-				<button type="button" class="link" id="go_back" hidden>하던 영상으로 돌아가기</button>
+				<button type="button" class="btn soft back" data-back hidden>하던 영상으로 돌아가기<span class="sub"></span></button>
 				<button type="button" class="btn main go" id="find">자를 곳 찾기</button>
 			</div>
 			<div class="fill" data-when="busy">

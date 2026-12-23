@@ -18,7 +18,7 @@ let opened = false;            // 회원 확인이 됐는지
 let words = read('words', BASIC.map((text) => ({ text, on: true })));
 let recent = read('recent', []);
 let doc = null;                // 열린 영상. found 가 참이면 자를 곳을 찾은 뒤
-let before = null;             // 다른 영상을 열기 전에 고치던 영상
+let before = null;             // 첫 화면으로 가거나 다른 영상을 열기 전에 하던 영상
 let analyzing = false;
 let editing = false;           // 찾은 뒤에 찾을 말을 바꾸는 중
 let whole = true;              // 원본을 보는 중 (아니면 잘린 곳을 뺀 수정본)
@@ -30,6 +30,7 @@ let updating = false;
 function show(next) {
 	view = next;
 	for (const el of document.querySelectorAll('[data-view]')) el.hidden = !el.dataset.view.split(' ').includes(next);
+	$('first').disabled = next !== 'home' || !doc;
 	if (next !== 'home') return video.pause();
 	drawSteps();
 	drawWords();
@@ -52,7 +53,10 @@ function drawSteps() {
 	$('pick').hidden = !!doc;
 	$('work').hidden = !doc;
 	$('open_other').disabled = analyzing;
-	$('go_back').hidden = !before;
+	for (const back of document.querySelectorAll('[data-back]')) {
+		back.hidden = !before;
+		back.lastElementChild.textContent = before ? before.name : '';
+	}
 	$('raw').hidden = found;
 	$('hint').hidden = $('volume_box').hidden = !found;
 	$('file_name').textContent = $('file_name').title = doc ? doc.name : '';
@@ -260,13 +264,27 @@ async function openVideo(path) {
 	if (!doc.has_audio) toast('소리가 없는 영상이에요. 자를 곳은 찾기를 누른 뒤 직접 고를 수 있어요.');
 }
 
-$('go_back').onclick = () => {
+// 로고: 첫 화면으로. 하던 영상은 다른 영상에서 자를 곳을 찾기 전까지 남겨 둔다
+$('first').onclick = () => {
+	if (analyzing) return toast("자를 곳을 찾고 있어요. 첫 화면으로 가려면 먼저 '그만두기'를 눌러 주세요.");
+	asking++;
+	if (doc.found || !before) before = doc;
+	doc = null;
+	editing = false;
+	video.removeAttribute('src');
+	video.load();
+	show('home');
+	$('pick').focus();
+};
+
+for (const back of document.querySelectorAll('[data-back]')) back.onclick = () => {
 	asking++;
 	doc = before;
 	before = null;
+	editing = false;
 	loadPreview();
 	show('home');
-	$('result_title').focus();
+	$(doc.found ? 'result_title' : 'find_title').focus();
 };
 
 async function analyze() {

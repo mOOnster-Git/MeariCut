@@ -126,6 +126,16 @@ try {
 	assert.ok(statSync(saved).size > 100000);
 	console.log('저장됨:', saved, await page.textContent('#done_text'));
 
+	// 로고를 누르면 첫 화면으로, 하던 영상으로 돌아가면 고친 것이 그대로
+	await page.click('#done_back');
+	const rows = await page.locator('.item').count();
+	await page.click('#first');
+	await page.locator('#pick').waitFor();
+	await page.click('#step1 [data-back]');
+	await page.locator('#save_open').waitFor();
+	assert.equal(await page.locator('.item').count(), rows);
+	console.log('로고로 첫 화면에 갔다가 하던 영상으로 돌아옴');
+
 	// 껐다 켜기: 24시간 안에는 아이콘으로 열리고, 관리자가 막으면 바로 잠김
 	app.kill();
 	await closed(app);

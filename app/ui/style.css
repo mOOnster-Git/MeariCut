@@ -22,13 +22,17 @@ button:focus-visible,input:focus-visible,.rows:focus-visible{outline:3px solid v
 .btn.quiet{border-color:transparent;background:transparent}
 .btn.quiet:hover{background:var(--soft)}
 .btn.large{min-height:52px;padding:0 28px;font-size:18px}
+.btn.back{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;line-height:1.35}
+.btn.back span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
 .btn.go{flex:none;min-height:60px;font:400 24px/1.2 Jua,sans-serif}
 .btn.go.soft{font:700 16px/1.2 Pretendard,sans-serif;min-height:52px}
 .btn.support{flex:none;display:inline-flex;align-items:center;gap:8px}
 .btn.support svg{color:var(--brand)}
 
 .top{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;min-height:56px;padding:6px 24px}
-.logo{font:400 32px/1.2 Jua,sans-serif;color:var(--brand)}
+.logo{padding:0;border:0;border-radius:6px;background:transparent;font:400 32px/1.2 Jua,sans-serif;color:var(--brand)}
+.logo:disabled{cursor:default}
+.logo:hover:not(:disabled){opacity:.8}
 .logo img{display:block;max-width:240px;max-height:40px}
 .notice{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;min-height:40px;padding:0 24px;background:var(--notice);color:var(--notice-ink);font-weight:700}
 .notice .link{min-height:40px;color:inherit}
