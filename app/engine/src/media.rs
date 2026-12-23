@@ -142,6 +142,22 @@ impl Ffmpeg {
         Ok(out)
     }
 
+    /// at 초 근처의 한 장면 (jpg)
+    pub fn frame(&self, video: &Path, at: f64) -> Result<PathBuf> {
+        let out = self.temp.join("frame.jpg");
+        std::fs::create_dir_all(&self.temp).map_err(broken)?;
+        let _ = std::fs::remove_file(&out);
+        let mut command = self.command();
+        command.args(["-loglevel", "error", "-y", "-ss", &format!("{at:.3}"), "-i"]).arg(video);
+        command.args(["-map", "0:v:0", "-frames:v", "1", "-vf", "scale=-2:'min(720,ih)'", "-q:v", "3"]).arg(&out);
+        let done = command.output().map_err(broken)?;
+        if done.status.success() && out.is_file() {
+            Ok(out)
+        } else {
+            fail("영상의 장면을 꺼내지 못했어요.")
+        }
+    }
+
     /// 자를 곳을 빼고 저장한다. 실제로 쓴 방식을 돌려준다 (복사할 수 없는 영상은 다시 만들기로 바뀜)
     #[allow(clippy::too_many_arguments)]
     pub fn export(&self, video: &Path, out: &Path, cuts: &[Range], mode: Mode, volume: f64, cancel: &AtomicBool, mut progress: impl FnMut(i32)) -> Result<Mode> {

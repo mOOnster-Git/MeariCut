@@ -77,6 +77,21 @@ try {
 	console.log('위·아래를 홈페이지에서 받아 보여 줌, 남의 사이트 링크는 버림');
 
 	await page.evaluate((path) => window.__TAURI__.event.emit('tauri://drag-drop', { paths: [path], position: { x: 1, y: 1 } }), sample);
+	// 자를 곳을 찾기 전에 맞는 영상인지 먼저 보여 줌
+	await page.locator('#check_go').waitFor();
+	await page.waitForFunction(() => document.querySelector('#check_video').videoWidth > 0, null, { timeout: 20000 });
+	await page.waitForTimeout(1000);
+	assert.ok(await page.locator('#work_stop').isHidden());
+	await shot('check');
+	console.log('먼저 확인:', await page.textContent('#check_name'), await page.textContent('#check_info'));
+	const frame = await page.evaluate((path) => window.__TAURI__.core.invoke('video_frame', { path, at: 1 }), sample);
+	assert.ok(await page.evaluate((path) => new Promise((done) => {
+		const image = new Image();
+		image.onload = () => done(true);
+		image.onerror = () => done(false);
+		image.src = window.__TAURI__.core.convertFileSrc(path);
+	}), frame), '장면 그림이 화면에 안 나옴');
+	await page.click('#check_go');
 	await page.locator('#work_stop').waitFor();
 	await shot('work');
 	await page.locator('#save_open').waitFor({ timeout: 300000 });
@@ -90,6 +105,15 @@ try {
 	await page.waitForFunction(() => document.querySelector('#video').currentTime > 1);
 	await page.click('#play');
 	console.log('미리보기 재생됨');
+	assert.equal(await page.getAttribute('#view_result', 'aria-pressed'), 'true');
+	await page.click('#view_whole');
+	await page.locator('.item.cut .at').first().click();
+	await page.locator('#cutting').waitFor({ timeout: 10000 });
+	await shot('whole');
+	await page.waitForFunction(() => document.querySelector('#video').paused, null, { timeout: 15000 });
+	console.log('원본에서는 잘릴 부분을 표시함:', await page.textContent('#cutting_text'));
+	await page.click('#view_result');
+	await page.locator('#cutting').waitFor({ state: 'hidden' });
 
 	await page.click('#save_open');
 	await page.waitForTimeout(300);
@@ -109,6 +133,12 @@ try {
 	page = await connect();
 	await page.locator('#pick').waitFor({ timeout: 20000 });
 	console.log('다시 켜도 열림 (엔진은 다시 받지 않음)');
+	assert.equal(await page.locator('#recent .remove').count(), 1);
+	await page.click('#recent .remove');
+	assert.equal(await page.locator('#recent .remove').count(), 0);
+	assert.ok(await page.locator('#recent_clear').isHidden());
+	assert.ok(statSync(sample).size > 0);
+	console.log('최근 영상을 목록에서 지움, 영상 파일은 그대로');
 	app.kill();
 	await closed(app);
 	blocked = true;

@@ -47,7 +47,7 @@
 	<button type="button" class="drop" id="pick">
 		<svg width="300" height="104" viewBox="0 0 300 104" aria-hidden="true"><rect x="0" y="14" width="112" height="56" rx="6" fill="#8FD0C1"/><rect x="118" y="36" width="58" height="56" rx="6" fill="#FFB9A6" transform="rotate(5 147 64)"/><rect x="182" y="14" width="118" height="56" rx="6" fill="#8FD0C1"/><path d="M26 32v20M38 24v36M50 34v16M62 28v28M74 36v12M86 26v32M196 34v16M208 26v32M220 36v12M232 22v40M244 32v20M256 28v28M268 36v12M280 32v20" stroke="#00695C" stroke-width="5" stroke-linecap="round"/><path d="M132 60v14M144 54v24M156 60v14" stroke="#B23B20" stroke-width="5" stroke-linecap="round"/></svg>
 		<span class="drop-title">영상을 여기에 끌어다 놓으세요</span>
-		<span class="drop-sub">놓으면 바로 자를 곳을 찾기 시작해요</span>
+		<span class="drop-sub">맞는 영상인지 먼저 보여 드려요</span>
 		<span class="drop-btn">영상 고르기</span>
 		<span class="sub">mp4, mov, avi, mkv</span>
 	</button>
@@ -58,7 +58,7 @@
 			<input aria-label="찾을 말 추가" placeholder="예: 생일 축하해" maxlength="20">
 			<button class="btn soft">추가</button>
 		</form>
-		<h2>최근 영상</h2>
+		<div class="recent-head"><h2 id="recent_title" tabindex="-1">최근 영상</h2><button type="button" class="link" id="recent_clear" title="목록에서만 지워요. 영상 파일은 그대로 있어요.">모두 지우기</button></div>
 		<div class="recent" id="recent"></div>
 	</section>
 </main>
@@ -68,6 +68,24 @@
 	<span class="maker"><img id="maker" src="moonster.svg" height="36" alt="mOOnster"><span class="sub" id="version"></span></span>
 	<button type="button" class="btn support" id="support_open"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 17.5 8.8 16.4C4.4 12.5 2 10.2 2 7.2A4.2 4.2 0 0 1 6.3 3c1.4 0 2.8.7 3.7 1.8A4.9 4.9 0 0 1 13.7 3 4.2 4.2 0 0 1 18 7.2c0 3-2.4 5.3-6.8 9.2z"/></svg>후원하기</button>
 </footer>
+
+<main class="check" data-view="check">
+	<h1 class="title" id="check_title" tabindex="-1">이 영상이 맞나요?</h1>
+	<div class="screen">
+		<video id="check_video" controls controlslist="nodownload noplaybackrate" disablepictureinpicture preload="auto" playsinline></video>
+		<img id="check_image" alt="영상의 한 장면" hidden>
+		<p class="screen-note" id="check_note" role="status" hidden></p>
+	</div>
+	<div class="check-file">
+		<p class="check-name"><strong id="check_name"></strong> <span class="number" id="check_info"></span></p>
+		<p class="sub" id="check_path"></p>
+	</div>
+	<div class="row">
+		<button type="button" class="btn quiet large" id="check_back">돌아가기</button>
+		<button type="button" class="btn large" id="check_other">다른 영상 고르기</button>
+		<button type="button" class="btn main large" id="check_go">자를 곳 찾기</button>
+	</div>
+</main>
 
 <main class="center" data-view="work">
 	<h1 class="title">자를 곳을 찾고 있어요</h1>
@@ -79,15 +97,19 @@
 
 <main class="edit" data-view="edit">
 	<section class="card preview" aria-label="미리보기">
+		<div class="views" role="group" aria-label="볼 영상">
+			<button type="button" id="view_whole" aria-pressed="false">원본 <span class="number" id="whole_length"></span></button>
+			<button type="button" id="view_result" aria-pressed="true">완성본 <span class="number" id="result_length"></span></button>
+		</div>
 		<div class="screen">
 			<video id="video" preload="auto" playsinline></video>
 			<p class="screen-note" id="preview_note" role="status" hidden></p>
 			<p class="said" id="said" hidden></p>
+			<p class="cutting" id="cutting" hidden><strong id="cutting_text"></strong></p>
 		</div>
 		<div class="controls">
 			<button type="button" class="play" id="play" aria-label="재생"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5 2.5v15L17.5 10z"/></svg></button>
 			<strong class="number" id="clock"></strong>
-			<label><input type="checkbox" id="skip" checked>잘린 곳 건너뛰고 보기</label>
 			<span class="grow"></span>
 			<label>저장할 소리 크기 <input type="range" id="volume" min="0" max="200" step="5" value="100"><strong class="number" id="volume_text">100%</strong></label>
 		</div>
