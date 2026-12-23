@@ -62,9 +62,8 @@
 </main>
 <footer class="foot" data-view="open">
 	<span class="grow">영상은 이 컴퓨터 안에서만 처리해요. 인터넷으로 보내지 않아요.</span>
-	<span>만든 사람 mOOnster <span id="version"></span></span>
-	<button type="button" class="btn toss" data-qr="toss">Toss 후원</button>
-	<button type="button" class="btn kakao" data-qr="kakao">Kakao 후원</button>
+	<span class="maker"><img src="moonster.svg" width="89" height="36" alt="mOOnster"><span class="sub" id="version"></span></span>
+	<button type="button" class="btn support" id="support_open"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 17.5 8.8 16.4C4.4 12.5 2 10.2 2 7.2A4.2 4.2 0 0 1 6.3 3c1.4 0 2.8.7 3.7 1.8A4.9 4.9 0 0 1 13.7 3 4.2 4.2 0 0 1 18 7.2c0 3-2.4 5.3-6.8 9.2z"/></svg>후원하기</button>
 </footer>
 
 <main class="center" data-view="work">
@@ -140,7 +139,21 @@
 	</div>
 </dialog>
 
-<dialog id="qr" aria-label="후원"><img id="qr_image" alt=""><button type="button" class="btn large" id="qr_close">닫기</button></dialog>
+<dialog id="support" aria-labelledby="support_title">
+	<h2 class="title" id="support_title">후원하기</h2>
+	<p>메아리컷이 도움이 되었다면 mOOnster를 응원해 주세요.</p>
+	<fieldset class="pays">
+		<legend>후원 방법</legend>
+		<label class="toss"><input type="radio" name="pay" value="toss" checked>토스</label>
+		<label class="kakao"><input type="radio" name="pay" value="kakao">카카오페이</label>
+	</fieldset>
+	<div class="qr">
+		<img id="qr_toss" src="toss.svg" alt="토스 후원 QR 코드">
+		<img id="qr_kakao" src="kakao.svg" alt="카카오페이 후원 QR 코드">
+	</div>
+	<p>휴대폰 카메라로 QR 코드를 찍어 주세요.</p>
+	<button type="button" class="btn large" id="support_close">닫기</button>
+</dialog>
 <p class="toast" id="toast" role="alert" hidden></p>
 <div class="dropping" id="dropping" hidden>여기에 놓으면 이 영상을 열어요</div>
 <script type="module" src="main.js"></script>
