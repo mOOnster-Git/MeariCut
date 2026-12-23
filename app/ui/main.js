@@ -59,7 +59,7 @@ function drawSteps() {
 		back.lastElementChild.textContent = before ? before.name : '';
 	}
 	$('raw').hidden = found;
-	$('hint').hidden = !found;
+	$('hint').style.visibility = found ? '' : 'hidden';
 	$('file_name').textContent = $('file_name').title = doc ? doc.name : '';
 }
 
