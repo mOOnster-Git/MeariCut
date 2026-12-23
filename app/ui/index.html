@@ -92,7 +92,7 @@
 		<div class="tabs"><div class="views" role="group" aria-label="볼 영상">
 			<button type="button" id="view_whole" aria-pressed="true">원본 <span class="number" id="whole_length"></span></button>
 			<button type="button" id="view_result" aria-pressed="false" hidden>수정본 <span class="number" id="result_length"></span></button>
-		</div><span class="hint" id="hint" hidden>더 자를 곳은 아래 띠에서 드래그하세요</span></div>
+		</div><span class="hint" id="hint" hidden>아래 띠를 드래그하면 자르고, 오른쪽 클릭하면 되살려요</span></div>
 		<section class="photo" aria-label="미리보기">
 			<div class="screen">
 				<img id="frame" alt="영상의 한 장면" hidden>
@@ -163,6 +163,7 @@
 	<p>휴대폰 카메라로 QR 코드를 찍어 주세요.</p>
 	<button type="button" class="btn large" id="support_close">닫기</button>
 </dialog>
+<div class="menu" id="menu" role="menu" aria-label="고른 조각" hidden><button type="button" role="menuitem" id="menu_flip"></button><button type="button" role="menuitem" id="menu_play">이 곳만 재생</button></div>
 <p class="toast" id="toast" role="alert" hidden></p>
 <div class="dropping" id="dropping" hidden>여기에 놓으면 이 영상을 열어요</div>
 <script type="module" src="main.js"></script>

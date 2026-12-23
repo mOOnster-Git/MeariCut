@@ -134,6 +134,14 @@ try {
 	await page.click('#step1 [data-back]');
 	await page.locator('#save_open').waitFor();
 	assert.equal(await page.locator('.item').count(), rows);
+	// 띠의 잘린 조각을 오른쪽 클릭하면 되살리기
+	const cuts = await page.locator('.piece.cut').count();
+	await page.locator('.piece.cut').first().click({ button: 'right' });
+	await page.locator('#menu_flip', { hasText: '되살리기' }).click();
+	assert.equal(await page.locator('.piece.cut').count(), cuts - 1);
+	await page.click('#undo');
+	assert.equal(await page.locator('.piece.cut').count(), cuts);
+	console.log('오른쪽 클릭으로 되살리고 되돌림');
 	console.log('로고로 첫 화면에 갔다가 하던 영상으로 돌아옴');
 
 	// 껐다 켜기: 24시간 안에는 아이콘으로 열리고, 관리자가 막으면 바로 잠김

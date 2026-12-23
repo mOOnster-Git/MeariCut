@@ -30,6 +30,7 @@ let updating = false;
 function show(next) {
 	view = next;
 	for (const el of document.querySelectorAll('[data-view]')) el.hidden = !el.dataset.view.split(' ').includes(next);
+	closeMenu();
 	$('first').disabled = next !== 'home' || !doc;
 	if (next !== 'home') return video.pause();
 	drawSteps();
@@ -475,10 +476,12 @@ $('undo').onclick = async () => {
 	} else refresh();
 };
 
-function flip(item) {
+function flip(...items) {
 	remember();
-	if (item.manual) doc.manual = doc.manual.filter((m) => m.id !== item.id);
-	else doc.chosen[item.id] = item.state === 'cut' ? 'keep' : 'cut';
+	for (const item of items) {
+		if (item.manual) doc.manual = doc.manual.filter((m) => m.id !== item.id);
+		else doc.chosen[item.id] = item.state === 'cut' ? 'keep' : 'cut';
+	}
 	refresh();
 }
 
@@ -552,6 +555,8 @@ function wave(start, end) {
 function drawTimeline() {
 	$('pieces').replaceChildren(...piecesOf(doc.items, doc.duration).map((p) => {
 		const box = el('div', { className: 'piece ' + p.kind });
+		box.piece = p;
+		if (p.kind === 'cut') box.title = '오른쪽 클릭하면 되살릴 수 있어요';
 		box.style.left = left(p.start);
 		box.style.width = 'max(2px, calc(' + left(p.end - p.start) + ' - 1px))';
 		box.innerHTML = '<svg viewBox="0 0 100 64" preserveAspectRatio="none" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" d="' + wave(p.start, p.end) + '"/></svg>';
@@ -600,6 +605,36 @@ track.onpointerup = (event) => {
 	remember();
 	doc.manual = [...doc.manual, { id: 'm' + Date.now(), start, end }];
 	refresh();
+};
+
+// 띠의 조각을 오른쪽 클릭하면 되살리기(잘린 곳) 또는 자르기(확인할 곳, 남긴 곳)
+const menu = $('menu');
+const closeMenu = () => { menu.hidden = true; };
+track.addEventListener('contextmenu', (event) => {
+	closeMenu();
+	if (!doc.found) return;
+	const piece = event.target.closest('.piece')?.piece;
+	const time = timeAt(event);
+	// 겹쳐서 한 조각이 된 곳은 함께 되살린다
+	const items = piece && piece.kind !== 'keep'
+		? doc.items.filter((x) => x.state === piece.kind && x.start < piece.end && x.end > piece.start)
+		: doc.items.filter((x) => x.state === 'keep' && time >= x.start && time < x.end);
+	if (!items.length) return;
+	$('menu_flip').textContent = items[0].state === 'cut' ? '되살리기' : '자르기';
+	$('menu_flip').onclick = () => { closeMenu(); flip(...items); };
+	$('menu_play').onclick = () => { closeMenu(); playAround({ start: items[0].start, end: Math.max(...items.map((x) => x.end)) }); };
+	menu.hidden = false;
+	menu.style.left = Math.min(event.clientX, innerWidth - menu.offsetWidth - 8) + 'px';
+	menu.style.top = Math.min(event.clientY, innerHeight - menu.offsetHeight - 8) + 'px';
+	$('menu_flip').focus();
+});
+document.addEventListener('pointerdown', (event) => { if (!menu.contains(event.target)) closeMenu(); });
+window.addEventListener('blur', closeMenu);
+window.addEventListener('resize', closeMenu);
+menu.onkeydown = (event) => {
+	event.stopPropagation();
+	if (event.code === 'Escape' || event.code === 'Tab') closeMenu();
+	if (event.code === 'ArrowUp' || event.code === 'ArrowDown') (document.activeElement === $('menu_flip') ? $('menu_play') : $('menu_flip')).focus();
 };
 
 /* ---------- 저장 ---------- */
