@@ -739,7 +739,7 @@ $('save_ask').onsubmit = async (event) => {
 	try {
 		const done = await invoke('export', args);
 		$('done_name').textContent = done.name;
-		$('done_text').textContent = clock(done.duration) + ', ' + doc.out.dir + (done.mode === mode ? '' : ' (이 영상은 빠르게 저장할 수 없어서 정확하게 저장했어요)');
+		$('done_text').textContent = clock(done.duration) + ', ' + doc.out.dir + (done.mode !== mode ? ' (이 영상은 빠르게 저장할 수 없어서 정확하게 저장했어요)' : mode === 'fast' ? ' 자른 곳을 한 번 들어 보세요.' : '');
 		doc.saved = done.path;
 		doc.out = null;
 		part('save_done');
