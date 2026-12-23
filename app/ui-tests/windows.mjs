@@ -13,8 +13,11 @@ mkdirSync(shots, { recursive: true });
 const ticket = 'ab'.repeat(24);
 const asked = [];
 let blocked = false;
+// 관리 화면에서 꾸민 위·아래. 남의 사이트 링크는 앱이 버려야 함
+const screen = { ok: true, logo: '', maker: '', notice: { text: '새 기능 안내', url: 'https://works.moonster.kr/' }, foot: '', links: [{ text: '사용법', url: 'https://works.moonster.kr/mearicut' }, { text: '나쁨', url: 'https://example.com/' }], support: true };
 
 const site = createServer((request, response) => {
+	if (request.url.includes('act=dispMoonster_mearicutAppScreen')) return response.writeHead(blocked ? 500 : 200, { 'content-type': 'application/json' }).end(JSON.stringify(screen));
 	let body = '';
 	request.on('data', (d) => (body += d));
 	request.on('end', () => {
@@ -68,6 +71,10 @@ try {
 	assert.deepEqual(asked[0].slice(0, 2), ['procMoonster_mearicutAppRedeem', ticket]);
 	await shot('open');
 	console.log('링크로 열림:', await page.textContent('#member'));
+	assert.equal(await page.textContent('#notice span'), '새 기능 안내');
+	assert.deepEqual(await page.locator('#links button').allTextContents(), ['사용법']);
+	assert.equal(await page.evaluate(() => window.__TAURI__.core.invoke('open_link', { url: 'https://example.com/' }).catch((m) => m)), '열 수 없는 주소예요.');
+	console.log('위·아래를 홈페이지에서 받아 보여 줌, 남의 사이트 링크는 버림');
 
 	await page.evaluate((path) => window.__TAURI__.event.emit('tauri://drag-drop', { paths: [path], position: { x: 1, y: 1 } }), sample);
 	await page.locator('#work_stop').waitFor();
@@ -111,6 +118,8 @@ try {
 	await page.locator('#lock_text', { hasText: '중지' }).waitFor({ timeout: 20000 });
 	await shot('blocked');
 	console.log('차단하면 잠김');
+	assert.equal(await page.textContent('#notice span'), '새 기능 안내');
+	console.log('위·아래를 못 받으면 마지막 내용 그대로');
 } catch (error) {
 	console.error(error);
 	if (page) await shot('error');

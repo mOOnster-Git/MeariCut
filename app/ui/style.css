@@ -26,6 +26,10 @@ button:focus-visible,input:focus-visible,.rows:focus-visible{outline:3px solid v
 
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-height:64px;padding:10px 20px;background:var(--panel)}
 .logo{font:400 28px/1.2 Jua,sans-serif;color:var(--brand)}
+.logo img{display:block;max-width:240px;max-height:40px}
+.notice{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;min-height:44px;padding:4px 20px;background:var(--maybe-soft);color:var(--maybe-ink);font-weight:700}
+.link{min-height:44px;padding:0 4px;border:0;background:transparent;color:var(--brand-dark);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.link:hover{color:var(--ink)}
 .top-file{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .top-group,.top-update{display:flex;align-items:center;gap:12px}
 
@@ -60,7 +64,8 @@ button:focus-visible,input:focus-visible,.rows:focus-visible{outline:3px solid v
 .recent span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:0 20px 16px;color:var(--soft-ink)}
 .maker{display:inline-flex;align-items:flex-end;gap:8px;margin-right:8px}
-.maker img{display:block}
+.maker img{display:block;max-width:200px;max-height:36px}
+.links{display:inline-flex;flex-wrap:wrap;gap:0 12px;margin-right:8px}
 
 .edit{flex:1;display:flex;gap:14px;padding:14px 20px;min-height:380px}
 .preview{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}

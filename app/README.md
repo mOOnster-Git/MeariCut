@@ -3,7 +3,7 @@
 홈페이지에서 로그인하고 '메아리컷 실행'을 누르면 열리는 PC 프로그램. 영상에서 찾을 말("시작", "하나둘셋")을 알아듣고 잘라 저장한다. 모든 처리는 PC 안에서 한다.
 
 ## 폴더
-- `engine/`: 화면 없는 기능. `speech`(음성 인식), `triggers`(찾을 말 고르기), `sound`(자를 때 다듬기), `media`(ffmpeg), `model`(모델 받기), `license`(회원 확인)
+- `engine/`: 화면 없는 기능. `speech`(음성 인식), `triggers`(찾을 말 고르기), `sound`(자를 때 다듬기), `media`(ffmpeg), `model`(모델 받기), `license`(회원 확인), `screen`(위·아래 꾸미기)
 - `src-tauri/`: 창, 실행 링크, 화면에서 부르는 명령, 설치파일 설정
 - `ui/`: 화면 (빌드 도구 없음). 계산은 `cuts.js`, 나머지는 `main.js`
 - `tests/`, `ui-tests/`: 시험
@@ -22,6 +22,12 @@ PC 에 남는 것: `%LOCALAPPDATA%\kr.moonster.mearicut` (모델, 회원 확인)
 - 공개키 넣기 (모듈을 사이트에 반영한 뒤 한 번): `https://works.moonster.kr/index.php?module=moonster_mearicut&act=dispMoonster_mearicutAppKey` 의 `public_key` 값을 `engine/site.pub` 에 적는다. 비어 있으면 배포 작업이 멈춘다
 - **홈페이지를 새로 설치해 키가 바뀌면** 새 공개키로 앱을 다시 배포해야 한다. DB 와 `files/config` 를 함께 백업하면 키가 유지된다
 - 막지 못하는 것: 프로그램 자체를 뜯어고치는 것, 인터넷을 끊고 PC 시계를 허가 시간 안에 묶어 두는 것
+
+## 위·아래를 배포 없이 바꾸기
+- 웍스 관리 화면의 '앱 위·아래 꾸미기'에서 로고, 공지, 안내 문구, 링크, 후원 단추(켜고 끄기)를 고치면 앱을 다시 켤 때 바뀐다. 가운데 편집 화면은 새 버전 배포가 필요하다
+- 앱은 켤 때 `act=dispMoonster_mearicutAppScreen` 을 받아 `screen.json` 에 보관한다. 못 받으면 마지막 것을, 받은 적이 없으면 기본 모습을 보여 준다
+- **코드는 받지 않는다.** 글자, PNG 그림, `https://moonster.kr` 과 그 아래 주소의 링크만 받고 `engine/src/screen.rs` 가 다시 검사한다. 화면에는 글자로만 넣는다
+- **후원 계좌와 QR 은 앱에 고정한다.** 사이트가 뚫려도 바뀌지 않게 하려는 것이므로 홈페이지에서 받게 바꾸지 않는다
 
 ## 배포
 1. `Cargo.toml` 의 `version` 을 올려 main 에 합친다
