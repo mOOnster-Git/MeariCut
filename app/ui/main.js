@@ -3,6 +3,8 @@ import { clock, cutsOf, outTime, piecesOf, itemsOf, ticksOf } from './cuts.js';
 const { invoke, convertFileSrc } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
 const $ = (id) => document.getElementById(id);
+const video = $('video');
+const track = $('track');
 const VIDEO = /\.(mp4|mov|m4v|avi|mkv|webm|wmv|mts|m2ts|3gp)$/i;
 const BASIC = ['시작', '하나둘셋', '둘셋'];
 
@@ -15,10 +17,11 @@ let view = 'wait';
 let opened = false;            // 회원 확인이 됐는지
 let words = read('words', BASIC.map((text) => ({ text, on: true })));
 let recent = read('recent', []);
-let doc = null;                // 열린 영상
-let candidate = null;          // 맞는지 확인하고 있는 영상 (아직 자를 곳을 찾지 않음)
+let doc = null;                // 열린 영상. found 가 참이면 자를 곳을 찾은 뒤
+let before = null;             // 다른 영상을 열기 전에 고치던 영상
 let analyzing = false;
-let whole = false;             // 원본을 보는 중 (아니면 잘린 곳을 뺀 완성본)
+let editing = false;           // 찾은 뒤에 찾을 말을 바꾸는 중
+let whole = true;              // 원본을 보는 중 (아니면 잘린 곳을 뺀 수정본)
 let stopAt = null;             // 한 곳만 들어 볼 때 멈출 시각
 let updating = false;
 
@@ -27,13 +30,33 @@ let updating = false;
 function show(next) {
 	view = next;
 	for (const el of document.querySelectorAll('[data-view]')) el.hidden = !el.dataset.view.split(' ').includes(next);
-	if (next !== 'edit') $('video').pause();
-	if (next !== 'check') $('check_video').pause();
-	if (next === 'open') { drawWords(); drawRecent(); }
+	if (next !== 'home') return video.pause();
+	drawSteps();
+	drawWords();
+	drawRecent();
+	if (doc) refresh();
 }
 
-// 하던 화면
-const current = () => (analyzing ? 'work' : candidate ? 'check' : doc ? 'edit' : 'open');
+// 1 영상 넣기, 2 자를 곳 찾기, 3 보고 저장하기. 화면은 그대로 두고 지금 할 일만 바꾼다
+function drawSteps() {
+	const found = doc?.found;
+	const states = {
+		step1: doc ? 'done' : 'now',
+		step2: !doc ? 'off' : analyzing ? 'busy' : !found ? 'now' : editing ? 'edit' : 'done',
+		step3: found ? 'now' : 'off',
+	};
+	for (const [id, state] of Object.entries(states)) {
+		$(id).className = 'step ' + state;
+		for (const part of $(id).querySelectorAll('[data-when]')) part.hidden = !part.dataset.when.split(' ').includes(state);
+	}
+	$('pick').hidden = !!doc;
+	$('work').hidden = !doc;
+	$('open_other').disabled = analyzing;
+	$('go_back').hidden = !before;
+	$('raw').hidden = found;
+	$('hint').hidden = $('volume_box').hidden = !found;
+	$('file_name').textContent = $('file_name').title = doc ? doc.name : '';
+}
 
 let toastTimer;
 function toast(message) {
@@ -66,12 +89,12 @@ function access(status) {
 	}
 	const first = !opened;
 	opened = true;
-	$('member').textContent = status.name + ' 님, ' + (status.offline ? '인터넷 없이 사용 중' : '회원 확인됨');
+	$('member').textContent = status.name + ' 님' + (status.offline ? ', 인터넷 없이 사용 중' : '');
 	if (first) enter();
 }
 
 async function enter() {
-	if (await invoke('engine_ready')) show(current());
+	if (await invoke('engine_ready')) show('home');
 	else getEngine();
 	checkUpdate();
 }
@@ -85,7 +108,7 @@ async function getEngine() {
 	$('engine_text').textContent = '연결하고 있어요';
 	try {
 		await invoke('engine_download');
-		if (opened) show(current());
+		if (opened) show('home');
 	} catch (message) {
 		$('engine_title').textContent = '음성 엔진을 받지 못했어요';
 		$('engine_text').textContent = message;
@@ -141,43 +164,48 @@ function drawScreen({ logo, maker, notice, foot, links, support }) {
 const active = () => words.filter((w) => w.on).map((w) => w.text);
 
 function drawWords() {
-	for (const box of document.querySelectorAll('[data-words]')) {
-		box.replaceChildren(...words.map((word) => {
-			const toggle = el('button', { type: 'button', textContent: word.text, onclick: () => setWords(words.map((w) => (w === word ? { ...w, on: !w.on } : w))) });
-			toggle.setAttribute('aria-pressed', word.on);
-			const chip = el('span', { className: 'chip' + (word.on ? ' on' : '') }, toggle);
-			if (!BASIC.includes(word.text)) {
-				const remove = el('button', { type: 'button', textContent: '×', onclick: () => setWords(words.filter((w) => w !== word)) });
-				remove.setAttribute('aria-label', word.text + ' 지우기');
-				chip.append(remove);
-			}
-			return chip;
-		}));
-	}
+	$('words_text').textContent = $('words_text').title = active().join(', ') || '고른 말이 없어요';
+	$('words').replaceChildren(...words.map((word) => {
+		const toggle = el('button', { type: 'button', textContent: word.text, onclick: () => setWords(words.map((w) => (w === word ? { ...w, on: !w.on } : w))) });
+		toggle.setAttribute('aria-pressed', word.on);
+		const chip = el('span', { className: 'chip' + (word.on ? ' on' : '') }, toggle);
+		if (!BASIC.includes(word.text)) {
+			const remove = el('button', { type: 'button', textContent: '×', onclick: () => setWords(words.filter((w) => w !== word)) });
+			remove.setAttribute('aria-label', word.text + ' 지우기');
+			chip.append(remove);
+		}
+		return chip;
+	}));
 }
 
 async function setWords(next) {
-	if (doc && view === 'edit') remember();
+	if (doc?.found) remember();
 	words = next;
 	write('words', words);
 	drawWords();
-	if (doc && view === 'edit') await search();
+	if (doc?.found) await search();
 }
 
-for (const form of document.querySelectorAll('[data-add]')) {
-	form.onsubmit = async (event) => {
-		event.preventDefault();
-		const input = form.querySelector('input');
-		const text = input.value.trim();
-		input.value = '';
-		if (!text) return;
-		if (!/[\p{L}\p{N}]/u.test(text)) return toast('한글이나 숫자로 적어 주세요.');
-		const before = doc && doc.items.length;
-		const same = words.find((w) => w.text === text);
-		await setWords(same ? words.map((w) => (w === same ? { ...w, on: true } : w)) : [...words, { text, on: true }]);
-		if (doc && view === 'edit' && doc.items.length === before) toast("영상에서 '" + text + "'을(를) 찾지 못했어요.");
-	};
+$('add').onsubmit = async (event) => {
+	event.preventDefault();
+	const input = $('add').querySelector('input');
+	const text = input.value.trim();
+	input.value = '';
+	if (!text) return;
+	if (!/[\p{L}\p{N}]/u.test(text)) return toast('한글이나 숫자로 적어 주세요.');
+	const count = doc.items.length;
+	const same = words.find((w) => w.text === text);
+	await setWords(same ? words.map((w) => (w === same ? { ...w, on: true } : w)) : [...words, { text, on: true }]);
+	if (doc?.found && doc.items.length === count) toast("영상에서 '" + text + "'을(를) 찾지 못했어요.");
+};
+
+function editWords(on) {
+	editing = on;
+	drawSteps();
+	(on ? $('add').querySelector('input') : $('words_open')).focus();
 }
+$('words_open').onclick = () => editWords(true);
+$('words_close').onclick = () => editWords(false);
 
 /* ---------- 영상 열기 ---------- */
 
@@ -209,91 +237,63 @@ function working(stage, percent) {
 	bar('work_bar', percent);
 }
 
-function drawFile(file) {
-	$('file_name').textContent = file ? file.name : '';
-	$('file_length').textContent = file ? '원본 ' + clock(file.duration) : '';
-}
-
-// 고른 영상이 맞는지 먼저 보여 준다. 자를 곳은 '자를 곳 찾기'를 눌러야 찾는다
+// 넣은 영상을 원본 그대로 보여 준다. 자를 곳은 '자를 곳 찾기'를 눌러야 찾는다
 let asking = 0;
 async function openVideo(path) {
-	if (!opened || view === 'work' || view === 'engine' || $('save').open) return;
+	if (!opened || analyzing || view !== 'home' || $('save').open) return;
 	if (!VIDEO.test(path)) return toast('열 수 없는 파일이에요. mp4, mov, avi, mkv 영상을 골라 주세요.');
 	const turn = ++asking;
 	try {
 		const info = await invoke('open_video', { path });
 		if (turn !== asking || analyzing) return;
-		candidate = { path, name: path.split(/[\\/]/).pop(), ...info };
+		if (doc?.found) before = doc;
+		doc = { path, name: path.split(/[\\/]/).pop(), ...info, found: false, wave: [], lines: [], hits: [], chosen: {}, manual: [], history: [], items: [], cuts: [], out: null };
 	} catch (message) {
 		if (turn === asking && message) toast(message);
 		return;
 	}
-	$('check_name').textContent = candidate.name;
-	$('check_info').textContent = '길이 ' + clock(candidate.duration) + (candidate.has_audio ? '' : ', 소리 없음');
-	$('check_path').textContent = path.slice(0, -candidate.name.length - 1);
-	$('check_note').hidden = $('check_image').hidden = true;
-	checkVideo.hidden = false;
-	checkVideo.src = convertFileSrc(path);
+	editing = false;
+	loadPreview();
 	if (!opened) return;
-	show('check');
-	$('check_title').focus();
+	show('home');
+	$('find_title').focus();
+	if (!doc.has_audio) toast('소리가 없는 영상이에요. 자를 곳은 찾기를 누른 뒤 직접 고를 수 있어요.');
 }
 
-function closeCheck() {
+$('go_back').onclick = () => {
 	asking++;
-	candidate = null;
-	checkVideo.removeAttribute('src');
-	checkVideo.load();
-	$('check_image').removeAttribute('src');
-}
+	doc = before;
+	before = null;
+	loadPreview();
+	show('home');
+	$('result_title').focus();
+};
 
 async function analyze() {
-	if (!candidate || analyzing) return;
-	const { path, name, duration } = candidate;
+	if (!doc || doc.found || analyzing) return;
+	const { path, name, duration } = doc;
+	asking++;
 	analyzing = true;
-	drawFile(candidate);
 	working('audio', 0);
-	show('work');
+	drawSteps();
+	$('work_stop').focus();
 	try {
-		const result = await invoke('analyze', { path, triggers: active() });
-		analyzing = false;
-		closeCheck();
+		Object.assign(doc, await invoke('analyze', { path, triggers: active() }), { found: true });
+		before = null;
 		setRecent([{ path, name, duration }, ...recent.filter((r) => r.path !== path)].slice(0, 5));
-		doc = { path, name, ...result, chosen: {}, manual: [], history: [], items: [], out: null };
-		if (!opened) return;
-		show('edit');
-		setView(false);
-		drawWords();
-		loadPreview();
-		refresh();
-		if (!doc.has_audio) toast('소리가 없는 영상이에요. 자를 곳은 아래 띠에서 드래그해 주세요.');
 	} catch (message) {
-		analyzing = false;
-		drawFile(doc);
-		if (!opened) return;
-		show('check');
-		if (message) toast(message);
+		if (message && opened) toast(message);
 	}
+	analyzing = false;
+	if (!opened) return;
+	refresh();
+	editing = doc.found && !doc.items.length && doc.has_audio;
+	drawSteps();
+	$(doc.found ? 'result_title' : 'find').focus();
+	// 한 장면만 보여 주던 영상은 이제 재생할 수 있게 만든다
+	if (doc.found && !video.getAttribute('src')) makePreview();
+	if (doc.found && !doc.has_audio) toast('소리가 없는 영상이에요. 자를 곳은 아래 띠에서 드래그해 주세요.');
 }
-
-// 바로 재생되지 않는 영상(avi, 일부 mkv·mov)은 한 장면만 꺼내 보여 준다
-const checkVideo = $('check_video');
-async function showFrame() {
-	const owner = candidate;
-	if (!owner || !checkVideo.getAttribute('src')) return;
-	checkVideo.removeAttribute('src');
-	checkVideo.hidden = true;
-	$('check_note').textContent = '장면을 꺼내고 있어요';
-	$('check_note').hidden = false;
-	const image = await invoke('video_frame', { path: owner.path, at: owner.duration / 10 }).catch(() => null);
-	if (candidate !== owner) return;
-	$('check_note').hidden = !!image;
-	$('check_image').hidden = !image;
-	if (image) $('check_image').src = convertFileSrc(image) + '?' + Date.now();
-	else $('check_note').textContent = '이 영상은 미리 볼 수 없어요. 파일 이름과 길이를 확인해 주세요.';
-}
-checkVideo.onerror = showFrame;
-checkVideo.onloadedmetadata = () => { if (!checkVideo.videoWidth) showFrame(); };
 
 async function pick() {
 	const path = await invoke('pick_video').catch(() => null);
@@ -301,21 +301,41 @@ async function pick() {
 }
 $('pick').onclick = pick;
 $('open_other').onclick = pick;
-$('check_other').onclick = pick;
-$('check_back').onclick = () => { closeCheck(); show(current()); };
-$('check_go').onclick = analyze;
+$('find').onclick = analyze;
 $('work_stop').onclick = () => invoke('cancel');
 
 /* ---------- 미리보기 ---------- */
 
-const video = $('video');
 let previewTry = 0;            // 0: 원본, 1: 가벼운 미리보기로 바꿈
 
 function loadPreview() {
 	previewTry = 0;
-	$('preview_note').hidden = true;
+	stopAt = null;
+	setView(true);
+	$('play').disabled = false;
+	$('preview_note').className = 'screen-note';
+	$('preview_note').hidden = $('frame').hidden = true;
+	$('frame').removeAttribute('src');
 	video.src = convertFileSrc(doc.path);
 	video.load();
+}
+
+// 바로 재생되지 않는 영상(avi, 일부 mkv·mov)은 자를 곳을 찾기 전에는 한 장면만 꺼내 보여 준다
+async function showFrame() {
+	const owner = doc;
+	video.removeAttribute('src');
+	$('play').disabled = true;
+	$('preview_note').textContent = '장면을 꺼내고 있어요';
+	$('preview_note').hidden = false;
+	const image = await invoke('video_frame', { path: owner.path, at: owner.duration / 10 }).catch(() => null);
+	if (doc !== owner) return;
+	if (image) {
+		$('frame').src = convertFileSrc(image) + '?' + Date.now();
+		$('frame').hidden = false;
+	}
+	if (previewTry) return;
+	$('preview_note').className = 'screen-note' + (image ? ' low' : '');
+	$('preview_note').textContent = image ? '바로 재생되지 않는 영상이라 한 장면만 보여 드려요' : '이 영상은 미리 볼 수 없어요. 파일 이름과 길이를 확인해 주세요.';
 }
 
 async function makePreview() {
@@ -323,12 +343,14 @@ async function makePreview() {
 	previewTry = 1;
 	const owner = doc;
 	video.removeAttribute('src');
+	$('preview_note').className = 'screen-note';
 	$('preview_note').textContent = '미리보기를 만들고 있어요. 자를 곳은 지금도 고칠 수 있어요.';
 	$('preview_note').hidden = false;
 	try {
 		const path = await invoke('make_preview', { path: doc.path });
 		if (doc !== owner) return;
-		$('preview_note').hidden = true;
+		$('play').disabled = false;
+		$('preview_note').hidden = $('frame').hidden = true;
 		video.src = convertFileSrc(path) + '?' + Date.now();
 	} catch {
 		if (doc === owner) $('preview_note').textContent = '이 영상은 미리 볼 수 없어요. 자르기와 저장은 할 수 있어요.';
@@ -340,10 +362,11 @@ video.onerror = () => {
 	if (previewTry) {
 		$('preview_note').textContent = '이 영상은 미리 볼 수 없어요. 자르기와 저장은 할 수 있어요.';
 		$('preview_note').hidden = false;
-	} else makePreview();
+	} else if (doc.found) makePreview();
+	else showFrame();
 };
 // 소리만 나오고 화면이 없는 경우 (HEVC 를 못 여는 PC)
-video.onloadedmetadata = () => { if (!video.videoWidth) makePreview(); };
+video.onloadedmetadata = () => { if (!video.videoWidth) video.onerror(); else drawHead(); };
 
 const PLAY = 'M5 2.5v15L17.5 10z';
 const PAUSE = 'M4 3h4v14H4zM12 3h4v14h-4z';
@@ -401,6 +424,7 @@ function toggle() {
 $('play').onclick = toggle;
 $('volume').oninput = () => {
 	$('volume_text').textContent = $('volume').value + '%';
+	drawSave();
 	video.volume = Math.min(1, $('volume').value / 100);
 };
 
@@ -459,15 +483,25 @@ function refresh() {
 	doc.cuts = cutsOf(doc.items);
 	drawRows();
 	drawTimeline();
+	// 잘린 곳이 있을 때만 수정본이 있다
+	const none = !doc.cuts.length;
+	if (none !== $('view_result').hidden) setView(none);
+	$('view_result').hidden = none;
+	drawSave();
 	drawHead();
 	$('undo').disabled = !doc.history.length;
+}
+
+// 고친 것이 없으면 저장할 것도 없다
+function drawSave() {
+	const empty = outTime(doc.duration, doc.cuts) < 0.1;
+	$('save_open').disabled = empty || (!doc.cuts.length && $('volume').value === '100');
 }
 
 function drawRows() {
 	const label = { cut: '되살리기', maybe: '자르기', keep: '자르기' };
 	const tag = { cut: '잘림', maybe: '확인', keep: '남김' };
 	const maybes = doc.items.filter((x) => x.state === 'maybe');
-	$('count').textContent = '찾은 곳 ' + doc.items.length;
 	$('maybe_count').textContent = maybes.length ? maybes.length + '곳은 확인해 주세요' : '';
 	const focus = document.activeElement?.dataset?.item;
 	$('rows').replaceChildren(...[...maybes, ...doc.items.filter((x) => x.state !== 'maybe')].map((item) => {
@@ -478,7 +512,8 @@ function drawRows() {
 		state.setAttribute('aria-label', clock(item.start) + ' ' + item.name + (item.state === 'cut' ? ', 잘림. 눌러서 남기기' : ', 눌러서 자르기'));
 		return el('div', { className: 'item ' + item.state }, at, el('div', { className: 'text' }, el('strong', { textContent: item.name }), el('span', { className: 'tag', textContent: tag[item.state] }), el('span', { className: 'said-text', textContent: item.said, title: item.said })), state);
 	}));
-	if (!doc.items.length) $('rows').append(el('p', { className: 'empty', textContent: '찾은 말이 없어요. 위에서 다른 말을 찾거나, 아래 띠에서 자를 곳을 드래그하세요.' }));
+	$('none').hidden = !!doc.items.length;
+	$('rows').hidden = !doc.items.length;
 	if (focus) $('rows').querySelector('[data-item="' + CSS.escape(focus) + '"]')?.focus();
 }
 
@@ -502,40 +537,28 @@ function drawTimeline() {
 		box.style.left = left(p.start);
 		box.style.width = 'max(2px, calc(' + left(p.end - p.start) + ' - 1px))';
 		box.innerHTML = '<svg viewBox="0 0 100 64" preserveAspectRatio="none" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" d="' + wave(p.start, p.end) + '"/></svg>';
+		// 잘린 조각은 종이처럼 기울여 떨어뜨린다. 긴 조각은 띠 밖으로 나가지 않게 덜 기울인다
+		if (p.kind === 'cut') box.style.rotate = Math.min(8, 500 / (((p.end - p.start) / doc.duration) * track.clientWidth)) + 'deg';
 		return box;
 	}));
-	// 이름표가 겹치면 하나만 보인다. 확인할 곳이 먼저 (목록에는 모두 있음)
-	$('tabs').replaceChildren(...doc.items.map((item) => {
-		const tab = el('button', { type: 'button', className: item.state, textContent: item.name, title: '이 곳만 재생', onclick: () => playAround(item), tabIndex: -1 });
-		tab.style.left = left(item.start);
-		return tab;
-	}));
-	const shown = [];
-	for (const tab of [...$('tabs').children].sort((a, b) => b.classList.contains('maybe') - a.classList.contains('maybe'))) {
-		const from = tab.offsetLeft, to = from + tab.offsetWidth + 2;
-		if (shown.some((s) => from < s.to && to > s.from)) tab.hidden = true;
-		else shown.push({ from, to });
-	}
 	$('ticks').replaceChildren(...ticksOf(doc.duration).map((t) => {
 		const mark = el('span', { textContent: clock(t) });
 		mark.style.left = left(t);
 		return mark;
 	}));
 	const lost = doc.duration - outTime(doc.duration, doc.cuts);
-	$('out_length').textContent = $('result_length').textContent = clock(doc.duration - lost);
+	$('result_length').textContent = clock(doc.duration - lost);
 	$('whole_length').textContent = clock(doc.duration);
-	$('cut_text').textContent = lost ? doc.cuts.length + '곳, ' + Math.max(1, Math.round(lost)) + '초를 잘라냈어요' : '아직 자른 곳이 없어요';
-	$('save_open').disabled = doc.duration - lost < 0.1;
+	$('cut_text').textContent = lost ? doc.cuts.length + '곳, ' + Math.max(1, Math.round(lost)) + '초를 잘라냈어요' : doc.items.length ? '아직 자른 곳이 없어요' : '';
 }
-window.addEventListener('resize', () => { if (view === 'edit') drawTimeline(); });
+window.addEventListener('resize', () => { if (view === 'home' && doc) drawTimeline(); });
 
 let drag = null;
-const track = $('track');
 const timeAt = (event) => {
 	const box = track.getBoundingClientRect();
 	return Math.max(0, Math.min(1, (event.clientX - box.left) / box.width)) * doc.duration;
 };
-const isDrag = (event) => drag && Math.abs(event.clientX - drag.x) > 5;
+const isDrag = (event) => drag && doc.found && Math.abs(event.clientX - drag.x) > 5;
 track.onpointerdown = (event) => {
 	if (event.button) return;
 	track.setPointerCapture(event.pointerId);
@@ -569,7 +592,7 @@ const part = (name) => { for (const id of ['save_ask', 'save_work', 'save_done']
 $('save_open').onclick = async () => {
 	video.pause();
 	doc.out = doc.out || (await invoke('default_output', { path: doc.path }));
-	$('save_title').textContent = '완성 영상 ' + $('out_length').textContent + ' 저장하기';
+	$('save_title').textContent = (doc.cuts.length ? '수정본 ' + $('result_length').textContent : '영상') + ' 저장하기';
 	$('save_name').value = doc.out.name;
 	$('save_dir').textContent = doc.out.dir;
 	$('save_error').hidden = true;
@@ -614,7 +637,7 @@ $('save_ask').onsubmit = async (event) => {
 $('save_stop').onclick = () => invoke('cancel');
 dialog.oncancel = (event) => { if (!$('save_work').hidden) event.preventDefault(); };
 $('done_folder').onclick = () => invoke('reveal', { path: doc.saved }).catch(toast);
-$('done_next').onclick = () => { dialog.close(); doc = null; video.removeAttribute('src'); show('open'); };
+$('done_next').onclick = () => { dialog.close(); doc = null; video.removeAttribute('src'); show('home'); $('pick').focus(); };
 
 /* ---------- 후원, 키보드, 끌어다 놓기 ---------- */
 
@@ -622,17 +645,17 @@ $('support_open').onclick = () => $('support').showModal();
 $('support_close').onclick = () => $('support').close();
 
 document.addEventListener('keydown', (event) => {
-	if (view !== 'edit' || dialog.open || $('support').open || event.target.closest('input:not([type=checkbox],[type=range])')) return;
+	if (view !== 'home' || !doc || dialog.open || $('support').open || event.target.closest('input:not([type=checkbox],[type=range])')) return;
 	// 스페이스는 늘 재생. 방금 누른 단추가 다시 눌리지 않게 (단추는 Enter 로)
 	if (event.code === 'Space') { event.preventDefault(); if (!event.repeat) toggle(); }
 	if (event.target.closest('input')) return;
 	if (event.code === 'ArrowLeft') seek(Math.max(0, video.currentTime - 3));
 	if (event.code === 'ArrowRight') seek(Math.min(doc.duration, video.currentTime + 3));
-	if (event.code === 'KeyZ' && event.ctrlKey) $('undo').click();
+	if (event.code === 'KeyZ' && event.ctrlKey && doc.found) $('undo').click();
 });
 document.addEventListener('contextmenu', (event) => event.preventDefault());
 
-const canDrop = () => opened && ['open', 'check', 'edit'].includes(view) && !dialog.open;
+const canDrop = () => opened && view === 'home' && !analyzing && !dialog.open;
 listen('tauri://drag-enter', () => { $('dropping').hidden = !canDrop(); });
 listen('tauri://drag-leave', () => { $('dropping').hidden = true; });
 listen('tauri://drag-drop', ({ payload }) => {

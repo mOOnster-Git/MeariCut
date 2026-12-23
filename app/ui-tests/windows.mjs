@@ -78,12 +78,13 @@ try {
 
 	await page.evaluate((path) => window.__TAURI__.event.emit('tauri://drag-drop', { paths: [path], position: { x: 1, y: 1 } }), sample);
 	// 자를 곳을 찾기 전에 맞는 영상인지 먼저 보여 줌
-	await page.locator('#check_go').waitFor();
-	await page.waitForFunction(() => document.querySelector('#check_video').videoWidth > 0, null, { timeout: 20000 });
+	await page.locator('#find').waitFor();
+	await page.waitForFunction(() => document.querySelector('#video').videoWidth > 0, null, { timeout: 20000 });
 	await page.waitForTimeout(1000);
 	assert.ok(await page.locator('#work_stop').isHidden());
+	assert.ok(await page.locator('#view_result').isHidden());
 	await shot('check');
-	console.log('먼저 확인:', await page.textContent('#check_name'), await page.textContent('#check_info'));
+	console.log('먼저 확인:', await page.textContent('#file_name'), await page.textContent('#whole_length'));
 	const frame = await page.evaluate((path) => window.__TAURI__.core.invoke('video_frame', { path, at: 1 }), sample);
 	assert.ok(await page.evaluate((path) => new Promise((done) => {
 		const image = new Image();
@@ -91,14 +92,14 @@ try {
 		image.onerror = () => done(false);
 		image.src = window.__TAURI__.core.convertFileSrc(path);
 	}), frame), '장면 그림이 화면에 안 나옴');
-	await page.click('#check_go');
+	await page.click('#find');
 	await page.locator('#work_stop').waitFor();
 	await shot('work');
 	await page.locator('#save_open').waitFor({ timeout: 300000 });
 	await page.waitForFunction(() => document.querySelector('#video').videoWidth > 0, null, { timeout: 20000 });
 	await page.waitForTimeout(500);
 	await shot('edit');
-	console.log('찾음:', await page.locator('.item').allTextContents(), await page.textContent('#out_length'), await page.textContent('#cut_text'));
+	console.log('찾음:', await page.locator('.item').allTextContents(), await page.textContent('#result_length'), await page.textContent('#cut_text'));
 	assert.ok(await page.locator('.item').count() >= 4);
 
 	await page.click('#play');
@@ -149,6 +150,7 @@ try {
 	await shot('blocked');
 	console.log('차단하면 잠김');
 	assert.equal(await page.textContent('#notice span'), '새 기능 안내');
+	assert.ok(await page.locator('#notice').isVisible());
 	console.log('위·아래를 못 받으면 마지막 내용 그대로');
 } catch (error) {
 	console.error(error);

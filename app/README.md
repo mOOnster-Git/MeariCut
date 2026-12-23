@@ -5,7 +5,7 @@
 ## 폴더
 - `engine/`: 화면 없는 기능. `speech`(음성 인식), `triggers`(찾을 말 고르기), `sound`(자를 때 다듬기), `media`(ffmpeg), `model`(모델 받기), `license`(회원 확인), `screen`(위·아래 꾸미기)
 - `src-tauri/`: 창, 실행 링크, 화면에서 부르는 명령, 설치파일 설정
-- `ui/`: 화면 (빌드 도구 없음). 계산은 `cuts.js`, 나머지는 `main.js`
+- `ui/`: 화면 (빌드 도구 없음). 계산은 `cuts.js`, 나머지는 `main.js`. 한 화면에서 1 영상 넣기, 2 자를 곳 찾기, 3 보고 저장하기 칸만 바뀐다(`drawSteps`). '수정본' 탭은 잘린 곳이 있을 때만 나온다
 - `tests/`, `ui-tests/`: 시험
 
 ## 실행 흐름

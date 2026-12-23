@@ -19,7 +19,7 @@ export function cutsOf(items) {
 	return out;
 }
 
-/** 원본의 시각이 완성본에서는 몇 초인지 (잘린 곳 안이면 자른 지점) */
+/** 원본의 시각이 수정본에서는 몇 초인지 (잘린 곳 안이면 자른 지점) */
 export function outTime(time, cuts) {
 	return time - cuts.reduce((sum, c) => sum + Math.max(0, Math.min(time, c.end) - c.start), 0);
 }
