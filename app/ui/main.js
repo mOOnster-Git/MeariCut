@@ -16,6 +16,8 @@ let opened = false;            // 회원 확인이 됐는지
 let words = read('words', BASIC.map((text) => ({ text, on: true })));
 let recent = read('recent', []);
 let doc = null;                // 열린 영상
+let candidate = null;          // 맞는지 확인하고 있는 영상 (아직 자를 곳을 찾지 않음)
+let analyzing = false;
 let updating = false;
 
 /* ---------- 공통 ---------- */
@@ -24,8 +26,12 @@ function show(next) {
 	view = next;
 	for (const el of document.querySelectorAll('[data-view]')) el.hidden = !el.dataset.view.split(' ').includes(next);
 	if (next !== 'edit') $('video').pause();
+	if (next !== 'check') $('check_video').pause();
 	if (next === 'open') { drawWords(); drawRecent(); }
 }
+
+// 하던 화면
+const current = () => (analyzing ? 'work' : candidate ? 'check' : doc ? 'edit' : 'open');
 
 let toastTimer;
 function toast(message) {
@@ -63,7 +69,7 @@ function access(status) {
 }
 
 async function enter() {
-	if (await invoke('engine_ready')) show(doc ? 'edit' : 'open');
+	if (await invoke('engine_ready')) show(current());
 	else getEngine();
 	checkUpdate();
 }
@@ -77,7 +83,7 @@ async function getEngine() {
 	$('engine_text').textContent = '연결하고 있어요';
 	try {
 		await invoke('engine_download');
-		if (opened) show(doc ? 'edit' : 'open');
+		if (opened) show(current());
 	} catch (message) {
 		$('engine_title').textContent = '음성 엔진을 받지 못했어요';
 		$('engine_text').textContent = message;
@@ -185,21 +191,58 @@ function working(stage, percent) {
 	bar('work_bar', percent);
 }
 
+function drawFile(file) {
+	$('file_name').textContent = file ? file.name : '';
+	$('file_length').textContent = file ? '원본 ' + clock(file.duration) : '';
+}
+
+// 고른 영상이 맞는지 먼저 보여 준다. 자를 곳은 '자를 곳 찾기'를 눌러야 찾는다
+let asking = 0;
 async function openVideo(path) {
 	if (!opened || view === 'work' || view === 'engine' || $('save').open) return;
 	if (!VIDEO.test(path)) return toast('열 수 없는 파일이에요. mp4, mov, avi, mkv 영상을 골라 주세요.');
-	const back = view;
-	const name = path.split(/[\\/]/).pop();
-	$('file_name').textContent = name;
-	$('file_length').textContent = '';
+	const turn = ++asking;
+	try {
+		const info = await invoke('open_video', { path });
+		if (turn !== asking || analyzing) return;
+		candidate = { path, name: path.split(/[\\/]/).pop(), ...info };
+	} catch (message) {
+		if (turn === asking && message) toast(message);
+		return;
+	}
+	$('check_name').textContent = candidate.name;
+	$('check_info').textContent = '길이 ' + clock(candidate.duration) + (candidate.has_audio ? '' : ', 소리 없음');
+	$('check_path').textContent = path.slice(0, -candidate.name.length - 1);
+	$('check_note').hidden = $('check_image').hidden = true;
+	checkVideo.hidden = false;
+	checkVideo.src = convertFileSrc(path);
+	if (!opened) return;
+	show('check');
+	$('check_title').focus();
+}
+
+function closeCheck() {
+	asking++;
+	candidate = null;
+	checkVideo.removeAttribute('src');
+	checkVideo.load();
+	$('check_image').removeAttribute('src');
+}
+
+async function analyze() {
+	if (!candidate || analyzing) return;
+	const { path, name, duration } = candidate;
+	analyzing = true;
+	drawFile(candidate);
 	working('audio', 0);
 	show('work');
 	try {
 		const result = await invoke('analyze', { path, triggers: active() });
-		recent = [{ path, name, duration: result.duration }, ...recent.filter((r) => r.path !== path)].slice(0, 5);
+		analyzing = false;
+		closeCheck();
+		recent = [{ path, name, duration }, ...recent.filter((r) => r.path !== path)].slice(0, 5);
 		write('recent', recent);
 		doc = { path, name, ...result, chosen: {}, manual: [], history: [], items: [], out: null };
-		$('file_length').textContent = '원본 ' + clock(doc.duration);
 		if (!opened) return;
 		show('edit');
 		drawWords();
@@ -207,13 +250,32 @@ async function openVideo(path) {
 		refresh();
 		if (!doc.has_audio) toast('소리가 없는 영상이에요. 자를 곳은 아래 띠에서 드래그해 주세요.');
 	} catch (message) {
-		$('file_name').textContent = doc ? doc.name : '';
-		$('file_length').textContent = doc ? '원본 ' + clock(doc.duration) : '';
+		analyzing = false;
+		drawFile(doc);
 		if (!opened) return;
-		show(back === 'edit' && doc ? 'edit' : 'open');
+		show('check');
 		if (message) toast(message);
 	}
 }
+
+// 바로 재생되지 않는 영상(avi, 일부 mkv·mov)은 한 장면만 꺼내 보여 준다
+const checkVideo = $('check_video');
+async function showFrame() {
+	const owner = candidate;
+	if (!owner || !checkVideo.getAttribute('src')) return;
+	checkVideo.removeAttribute('src');
+	checkVideo.hidden = true;
+	$('check_note').textContent = '장면을 꺼내고 있어요';
+	$('check_note').hidden = false;
+	const image = await invoke('video_frame', { path: owner.path, at: owner.duration / 10 }).catch(() => null);
+	if (candidate !== owner) return;
+	$('check_note').hidden = !!image;
+	$('check_image').hidden = !image;
+	if (image) $('check_image').src = convertFileSrc(image) + '?' + Date.now();
+	else $('check_note').textContent = '이 영상은 미리 볼 수 없어요. 파일 이름과 길이를 확인해 주세요.';
+}
+checkVideo.onerror = showFrame;
+checkVideo.onloadedmetadata = () => { if (!checkVideo.videoWidth) showFrame(); };
 
 async function pick() {
 	const path = await invoke('pick_video').catch(() => null);
@@ -221,6 +283,9 @@ async function pick() {
 }
 $('pick').onclick = pick;
 $('open_other').onclick = pick;
+$('check_other').onclick = pick;
+$('check_back').onclick = () => { closeCheck(); show(current()); };
+$('check_go').onclick = analyze;
 $('work_stop').onclick = () => invoke('cancel');
 
 /* ---------- 미리보기 ---------- */
@@ -526,7 +591,7 @@ document.addEventListener('keydown', (event) => {
 });
 document.addEventListener('contextmenu', (event) => event.preventDefault());
 
-const canDrop = () => opened && (view === 'open' || view === 'edit') && !dialog.open;
+const canDrop = () => opened && ['open', 'check', 'edit'].includes(view) && !dialog.open;
 listen('tauri://drag-enter', () => { $('dropping').hidden = !canDrop(); });
 listen('tauri://drag-leave', () => { $('dropping').hidden = true; });
 listen('tauri://drag-drop', ({ payload }) => {

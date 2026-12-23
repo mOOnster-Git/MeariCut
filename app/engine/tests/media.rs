@@ -92,6 +92,8 @@ fn volume_no_audio_many_cuts_and_preview() {
         ff.export(&silent, &out, &CUTS, mode, 1.0, &go, |_| {}).unwrap();
     }
     assert!(ff.preview(&video, &go, |_| {}).unwrap().is_file());
+    assert!(ff.frame(&video, 1.2).unwrap().is_file());
+    assert!(ff.frame(&dir.join("없음.mp4"), 0.0).is_err());
     std::fs::remove_dir_all(dir).unwrap();
 }
 

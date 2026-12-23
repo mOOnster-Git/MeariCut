@@ -109,6 +109,31 @@ pub fn pick_folder(app: AppHandle, dir: PathBuf) -> Option<PathBuf> {
 }
 
 #[derive(Serialize)]
+pub struct Opened {
+    duration: f64,
+    has_audio: bool,
+}
+
+/// 자를 곳을 찾기 전에 맞는 영상인지 볼 수 있게 연다
+#[tauri::command(async)]
+pub fn open_video(app: AppHandle, state: State<App>, path: PathBuf) -> Reply<Opened> {
+    state.ensure_open()?;
+    let info = state.ffmpeg.probe(&path).map_err(say)?;
+    // 화면이 이 영상만 재생할 수 있게 허락
+    app.asset_protocol_scope().allow_file(&path).map_err(|e| e.to_string())?;
+    Ok(Opened { duration: info.duration, has_audio: info.has_audio })
+}
+
+/// 화면에서 바로 재생되지 않는 영상의 한 장면
+#[tauri::command(async)]
+pub fn video_frame(app: AppHandle, state: State<App>, path: PathBuf, at: f64) -> Reply<PathBuf> {
+    state.ensure_open()?;
+    let frame = state.ffmpeg.frame(&path, at).map_err(say)?;
+    app.asset_protocol_scope().allow_file(&frame).map_err(|e| e.to_string())?;
+    Ok(frame)
+}
+
+#[derive(Serialize)]
 pub struct Hit {
     #[serde(flatten)]
     hit: triggers::Hit,
@@ -167,8 +192,6 @@ pub fn analyze(app: AppHandle, state: State<App>, path: PathBuf, triggers: Vec<S
     if flag.load(Ordering::Relaxed) {
         return Err(String::new());
     }
-    // 화면이 이 영상만 재생할 수 있게 허락
-    app.asset_protocol_scope().allow_file(&path).map_err(|e| e.to_string())?;
     *state.heard.lock().unwrap() = Some(heard.0);
     call_attention(&app);
     Ok(Analysis { duration: info.duration, has_audio: info.has_audio, wave, lines: heard.1, hits })

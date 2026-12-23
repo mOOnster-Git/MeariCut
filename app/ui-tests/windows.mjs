@@ -77,6 +77,21 @@ try {
 	console.log('위·아래를 홈페이지에서 받아 보여 줌, 남의 사이트 링크는 버림');
 
 	await page.evaluate((path) => window.__TAURI__.event.emit('tauri://drag-drop', { paths: [path], position: { x: 1, y: 1 } }), sample);
+	// 자를 곳을 찾기 전에 맞는 영상인지 먼저 보여 줌
+	await page.locator('#check_go').waitFor();
+	await page.waitForFunction(() => document.querySelector('#check_video').videoWidth > 0, null, { timeout: 20000 });
+	await page.waitForTimeout(1000);
+	assert.ok(await page.locator('#work_stop').isHidden());
+	await shot('check');
+	console.log('먼저 확인:', await page.textContent('#check_name'), await page.textContent('#check_info'));
+	const frame = await page.evaluate((path) => window.__TAURI__.core.invoke('video_frame', { path, at: 1 }), sample);
+	assert.ok(await page.evaluate((path) => new Promise((done) => {
+		const image = new Image();
+		image.onload = () => done(true);
+		image.onerror = () => done(false);
+		image.src = window.__TAURI__.core.convertFileSrc(path);
+	}), frame), '장면 그림이 화면에 안 나옴');
+	await page.click('#check_go');
 	await page.locator('#work_stop').waitFor();
 	await shot('work');
 	await page.locator('#save_open').waitFor({ timeout: 300000 });

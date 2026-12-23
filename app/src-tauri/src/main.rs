@@ -163,6 +163,8 @@ fn main() {
             commands::engine_download,
             commands::pick_video,
             commands::pick_folder,
+            commands::open_video,
+            commands::video_frame,
             commands::analyze,
             commands::find,
             commands::make_preview,
