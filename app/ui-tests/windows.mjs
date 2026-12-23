@@ -135,6 +135,7 @@ try {
 	await page.locator('#save_open').waitFor();
 	assert.equal(await page.locator('.item').count(), rows);
 	// 띠의 잘린 조각을 오른쪽 클릭하면 되살리기
+	assert.deepEqual(await page.locator('#marks .no').allTextContents(), (await page.locator('#rows .no').allTextContents()).sort((a, b) => a - b));
 	const cuts = await page.locator('.piece.cut').count();
 	await page.locator('.piece.cut').first().click({ button: 'right' });
 	await page.locator('#menu_flip', { hasText: '되살리기' }).click();

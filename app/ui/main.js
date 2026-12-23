@@ -527,15 +527,30 @@ function drawRows() {
 	const focus = document.activeElement?.dataset?.item;
 	$('rows').replaceChildren(...[...maybes, ...doc.items.filter((x) => x.state !== 'maybe')].map((item) => {
 		const at = el('button', { type: 'button', className: 'at number', textContent: clock(item.start), title: '이 곳만 재생', onclick: () => playAround(item) });
-		at.setAttribute('aria-label', clock(item.start) + ' ' + item.name + ', 이 곳만 재생');
+		at.setAttribute('aria-label', item.no + '번, ' + clock(item.start) + ' ' + item.name + ', 이 곳만 재생');
 		const state = el('button', { type: 'button', className: 'state', textContent: label[item.state], onclick: () => flip(item) });
 		state.dataset.item = item.id;
-		state.setAttribute('aria-label', clock(item.start) + ' ' + item.name + (item.state === 'cut' ? ', 잘림. 눌러서 남기기' : ', 눌러서 자르기'));
-		return el('div', { className: 'item ' + item.state }, at, el('div', { className: 'text' }, el('strong', { textContent: item.name }), el('span', { className: 'tag', textContent: tag[item.state] }), el('span', { className: 'said-text', textContent: item.said, title: item.said })), state);
+		state.setAttribute('aria-label', item.no + '번, ' + clock(item.start) + ' ' + item.name + (item.state === 'cut' ? ', 잘림. 눌러서 남기기' : ', 눌러서 자르기'));
+		const row = el('div', { className: 'item ' + item.state, onmouseenter: () => spot(item), onmouseleave: () => spot(null) }, el('span', { className: 'no ' + item.state, textContent: item.no }), at, el('div', { className: 'text' }, el('strong', { textContent: item.name }), el('span', { className: 'tag', textContent: tag[item.state] }), el('span', { className: 'said-text', textContent: item.said, title: item.said })), state);
+		row.addEventListener('focusin', () => spot(item));
+		row.addEventListener('focusout', () => spot(null));
+		row.dataset.no = item.no;
+		return row;
 	}));
 	$('none').hidden = !!doc.items.length;
 	$('rows').hidden = !doc.items.length;
 	if (focus) $('rows').querySelector('[data-item="' + CSS.escape(focus) + '"]')?.focus();
+}
+
+// 고른 곳을 목록과 띠에서 함께 표시한다
+function spot(item) {
+	$('spot').hidden = !item;
+	if (item) {
+		$('spot').style.left = left(item.start);
+		$('spot').style.width = left(item.end - item.start);
+	}
+	for (const mark of $('marks').children) mark.classList.toggle('hot', mark.item === item);
+	for (const row of $('rows').children) row.classList.toggle('hot', !!item && row.dataset.no === String(item.no));
 }
 
 const left = (time) => (time / doc.duration) * 100 + '%';
@@ -564,6 +579,17 @@ function drawTimeline() {
 		if (p.kind === 'cut') box.style.rotate = Math.min(8, 500 / (((p.end - p.start) / doc.duration) * track.clientWidth)) + 'deg';
 		return box;
 	}));
+	// 번호가 겹치면 앞의 것만 보인다. 고르면 가려진 번호도 보인다
+	let edge = -Infinity;
+	$('marks').replaceChildren(...doc.items.map((item) => {
+		const mark = el('span', { className: 'no ' + item.state, textContent: item.no });
+		const at = (((item.start + item.end) / 2) / doc.duration) * track.clientWidth;
+		mark.item = item;
+		mark.style.left = Math.max(11, Math.min(track.clientWidth - 11, at)) + 'px';
+		if (at < edge) mark.classList.add('under');
+		else edge = at + 23;
+		return mark;
+	}));
 	$('ticks').replaceChildren(...ticksOf(doc.duration).map((t) => {
 		const mark = el('span', { textContent: clock(t) });
 		mark.style.left = left(t);
@@ -587,7 +613,19 @@ track.onpointerdown = (event) => {
 	track.setPointerCapture(event.pointerId);
 	drag = { x: event.clientX, time: timeAt(event) };
 };
+// 띠에 마우스를 올린 곳의 항목
+const itemAt = (event) => {
+	const piece = event.target.closest('.piece')?.piece;
+	const time = piece && piece.kind !== 'keep' ? Math.max(piece.start, Math.min(piece.end - 0.001, timeAt(event))) : timeAt(event);
+	return event.target.item || doc.items.find((x) => time >= x.start && time < x.end) || null;
+};
+track.onpointerleave = () => spot(null);
 track.onpointermove = (event) => {
+	if (!drag && doc.found) {
+		const item = itemAt(event);
+		spot(item);
+		if (item) $('rows').querySelector('[data-no="' + item.no + '"]')?.scrollIntoView({ block: 'nearest' });
+	}
 	$('drag').hidden = !isDrag(event);
 	if (!isDrag(event)) return;
 	const time = timeAt(event);
@@ -614,13 +652,13 @@ track.addEventListener('contextmenu', (event) => {
 	closeMenu();
 	if (!doc.found) return;
 	const piece = event.target.closest('.piece')?.piece;
-	const time = timeAt(event);
-	// 겹쳐서 한 조각이 된 곳은 함께 되살린다
+	const one = itemAt(event);
+	// 겹쳐서 한 조각이 된 곳은 함께 되살린다. 번호를 누르면 그 번호만
 	const items = piece && piece.kind !== 'keep'
 		? doc.items.filter((x) => x.state === piece.kind && x.start < piece.end && x.end > piece.start)
-		: doc.items.filter((x) => x.state === 'keep' && time >= x.start && time < x.end);
+		: one ? [one] : [];
 	if (!items.length) return;
-	$('menu_flip').textContent = items[0].state === 'cut' ? '되살리기' : '자르기';
+	$('menu_flip').textContent = items.map((x) => x.no + '번').join(', ') + (items[0].state === 'cut' ? ' 되살리기' : ' 자르기');
 	$('menu_flip').onclick = () => { closeMenu(); flip(...items); };
 	$('menu_play').onclick = () => { closeMenu(); playAround({ start: items[0].start, end: Math.max(...items.map((x) => x.end)) }); };
 	menu.hidden = false;

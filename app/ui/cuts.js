@@ -47,7 +47,8 @@ export function itemsOf(hits, lines, chosen, manual) {
 		return { id, start: h.start, end: h.end, name: h.trigger, said: lines[h.line] || '', state: chosen[id] || (h.sure ? 'cut' : 'maybe') };
 	});
 	const mine = manual.map((m) => ({ id: m.id, start: m.start, end: m.end, name: '직접 자름', said: clock(m.start) + '부터 ' + (m.end - m.start).toFixed(1) + '초', state: 'cut', manual: true }));
-	return [...found, ...mine].sort((a, b) => a.start - b.start);
+	// 번호는 시간 순서. 목록과 띠에 같은 번호를 쓴다
+	return [...found, ...mine].sort((a, b) => a.start - b.start).map((item, i) => ({ ...item, no: i + 1 }));
 }
 
 /** 눈금 간격: 칸이 8개를 넘지 않게 */
