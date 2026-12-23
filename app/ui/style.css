@@ -98,7 +98,7 @@ button:focus-visible,input:focus-visible,.rows:focus-visible{outline:3px solid v
 .drop:hover .drop-btn{background:var(--brand-dark)}
 
 .work{display:flex;flex-direction:column;min-width:0;min-height:0}
-.hint{margin-bottom:8px;overflow:hidden;line-height:1.3;text-overflow:ellipsis;white-space:nowrap}
+.hint{grid-column:2;overflow:hidden;line-height:1.3;text-overflow:ellipsis;white-space:nowrap}
 .photo{position:relative;flex:1;display:flex;flex-direction:column;min-height:0;padding:10px 10px 6px;border-radius:4px;background:var(--panel);box-shadow:5px 6px 0 var(--shade)}
 .screen{position:relative;flex:1;min-height:160px;background:var(--ink)}
 .screen video,.screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
@@ -144,18 +144,13 @@ button:focus-visible,input:focus-visible,.rows:focus-visible{outline:3px solid v
 .lane{display:flex;align-items:center;gap:8px;height:54px;padding:0 10px;border:0;border-radius:8px;background:var(--off);font-weight:700;line-height:1.25;text-align:left}
 .lane .number{display:block;font-size:14px;font-weight:400}
 .lane svg{flex:none;visibility:hidden}
-.lane:hover:enabled{background:var(--soft)}
+.lane:hover:enabled:not([aria-pressed=true]){background:var(--soft)}
 .lane[aria-pressed=true]{background:var(--ink);color:#fff}
 .lane[aria-pressed=true] svg{visibility:visible}
 .lane:disabled{color:var(--off-ink);cursor:default}
 .lane:not([aria-pressed=true])+div .head{opacity:.35}
-.result{position:relative;height:54px;cursor:pointer}
-.result.empty{cursor:default}
-.result.empty .head{display:none}
-.result .head{top:-3px;bottom:-3px}
-.seam{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:var(--panel)}
-.rest{position:absolute;inset:0;display:grid;place-items:center;margin-left:4px;overflow:hidden;border:2px dashed var(--shade);border-radius:4px;color:var(--soft-ink);font-size:14px;white-space:nowrap}
-.result.empty .rest{margin-left:0}
+.whole{position:relative;height:54px;cursor:pointer}
+.whole .head{top:-3px;bottom:-3px}
 .track{position:relative;height:72px;cursor:crosshair;touch-action:none}
 .piece{position:absolute;top:0;height:54px;overflow:hidden;background:var(--keep);color:var(--keep-ink)}
 .piece.cut{z-index:1;top:16px;background:var(--cut);color:var(--cut-ink)}
@@ -250,7 +245,7 @@ dialog .title:focus{outline:none}
 	.drop{padding:16px;gap:10px}
 	.time{padding-top:10px}
 	.track{height:58px}
-	.piece,.drag,.lane,.result{height:44px}
+	.piece,.drag,.lane,.whole{height:44px}
 	.piece.cut{top:12px}
 	.raw{line-height:44px}
 }

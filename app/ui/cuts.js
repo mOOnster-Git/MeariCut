@@ -24,12 +24,6 @@ export function outTime(time, cuts) {
 	return time - cuts.reduce((sum, c) => sum + Math.max(0, Math.min(time, c.end) - c.start), 0);
 }
 
-/** 수정본의 시각이 원본에서는 몇 초인지. 이어 붙인 자리는 잘린 곳 뒤 */
-export function inTime(time, cuts) {
-	for (const c of cuts) if (time >= c.start) time += c.end - c.start;
-	return time;
-}
-
 /** 타임라인 조각: 남길 곳, 잘린 곳, 확인할 곳 */
 export function piecesOf(items, duration) {
 	const cuts = cutsOf(items);

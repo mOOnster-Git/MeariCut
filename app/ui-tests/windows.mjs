@@ -140,7 +140,8 @@ try {
 	await page.locator('#pieces .cut').first().click({ button: 'right' });
 	await page.locator('#menu_flip', { hasText: '되살리기' }).click();
 	assert.equal(await page.locator('#pieces .cut').count(), cuts - 1);
-	assert.equal(await page.locator('#result .seam').count() <= cuts - 1, true);
+	// 원본 줄은 자르지 않은 그대로
+	assert.equal(await page.locator('#whole .piece').count(), 1);
 	await page.click('#undo');
 	assert.equal(await page.locator('#pieces .cut').count(), cuts);
 	console.log('오른쪽 클릭으로 되살리고 되돌림');

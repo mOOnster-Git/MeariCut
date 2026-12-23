@@ -75,7 +75,7 @@
 			<div class="step-head"><h1 class="step-title" id="result_title" tabindex="-1"><span class="num" aria-hidden="true">3</span>보고 저장하기</h1><button type="button" class="link" data-when="now" id="undo">되돌리기</button></div>
 			<div class="fill" data-when="now">
 				<p class="sum" role="status"><strong id="cut_text"></strong> <span class="maybe-count" id="maybe_count"></span></p>
-				<div class="none" id="none" hidden><strong>자를 곳을 찾지 못했어요</strong><span>위에서 다른 말을 추가해 보세요.</span><span>오른쪽 아래 띠에서 자를 곳을 직접 드래그해도 돼요.</span></div>
+				<div class="none" id="none" hidden><strong>자를 곳을 찾지 못했어요</strong><span>위에서 다른 말을 추가해 보세요.</span><span>수정본 줄에서 자를 곳을 직접 드래그해도 돼요.</span></div>
 				<div class="rows" id="rows" tabindex="0" role="region" aria-label="찾은 곳 목록"></div>
 				<button type="button" class="btn main go" id="save_open">영상 저장</button>
 			</div>
@@ -103,12 +103,12 @@
 			</div>
 		</section>
 		<section class="time" aria-label="타임라인">
-			<p class="hint" id="hint">원본 줄을 <strong>드래그</strong>하면 자르고, 빨간 조각을 <strong>오른쪽 클릭</strong>하면 되살려요</p>
 			<div class="lanes">
 				<button type="button" class="lane" id="view_whole" aria-pressed="true"><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path fill="currentColor" d="M0 0v14l12-7z"/></svg><span>원본<span class="number" id="whole_length"></span></span></button>
-				<div class="track" id="track"><div id="pieces"></div><div class="spot" id="spot" hidden></div><div id="marks"></div><p class="raw" id="raw">아직 자르지 않은 영상</p><div class="drag" id="drag" hidden></div><div class="head" id="head"></div></div>
+				<div class="whole" id="whole"><div id="whole_piece"></div><div class="head" id="whole_head"></div></div>
+				<p class="hint" id="hint">아래 줄을 <strong>드래그</strong>하면 자르고, 빨간 조각을 <strong>오른쪽 클릭</strong>하면 되살려요</p>
 				<button type="button" class="lane" id="view_result" aria-pressed="false" disabled><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path fill="currentColor" d="M0 0v14l12-7z"/></svg><span>수정본<span class="number" id="result_length"></span></span></button>
-				<div class="result" id="result"><div id="result_pieces"></div><p class="rest" id="rest"></p><div class="head" id="result_head"></div></div>
+				<div class="track" id="track"><div id="pieces"></div><div class="spot" id="spot" hidden></div><div id="marks"></div><p class="raw" id="raw">아직 자른 곳이 없어요</p><div class="drag" id="drag" hidden></div><div class="head" id="head"></div></div>
 				<div class="ticks" id="ticks"></div>
 			</div>
 		</section>

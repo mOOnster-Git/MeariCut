@@ -1,4 +1,4 @@
-import { clock, cutsOf, inTime, outTime, piecesOf, itemsOf, ticksOf } from './cuts.js';
+import { clock, cutsOf, outTime, piecesOf, itemsOf, ticksOf } from './cuts.js';
 
 const { invoke, convertFileSrc } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
@@ -306,12 +306,13 @@ async function analyze() {
 	analyzing = false;
 	if (!opened) return;
 	refresh();
+	if (doc.found) setView(false);
 	editing = doc.found && !doc.items.length && doc.has_audio;
 	drawSteps();
 	$(doc.found ? 'result_title' : 'find').focus();
 	// 한 장면만 보여 주던 영상은 이제 재생할 수 있게 만든다
 	if (doc.found && !video.getAttribute('src')) makePreview();
-	if (doc.found && !doc.has_audio) toast('소리가 없는 영상이에요. 자를 곳은 원본 줄에서 드래그해 주세요.');
+	if (doc.found && !doc.has_audio) toast('소리가 없는 영상이에요. 자를 곳은 수정본 줄에서 드래그해 주세요.');
 }
 
 async function pick() {
@@ -330,7 +331,7 @@ let previewTry = 0;            // 0: 원본, 1: 가벼운 미리보기로 바꿈
 function loadPreview() {
 	previewTry = 0;
 	stopAt = null;
-	setView(!doc.cuts.length);
+	setView(!doc.found);
 	drawTimeline();
 	$('play').disabled = false;
 	$('preview_note').className = 'screen-note';
@@ -423,8 +424,7 @@ function drawHead() {
 	if (!doc) return;
 	const now = video.currentTime || 0;
 	$('clock').textContent = whole ? clock(now) + ' / ' + clock(doc.duration) : clock(outTime(now, doc.cuts)) + ' / ' + clock(outTime(doc.duration, doc.cuts));
-	$('head').style.left = left(Math.min(now, doc.duration));
-	$('result_head').style.left = left(outTime(Math.min(now, doc.duration), doc.cuts));
+	$('head').style.left = $('whole_head').style.left = left(Math.min(now, doc.duration));
 	const item = doc.items.find((x) => !x.manual && now >= x.start && now < x.end);
 	const cut = whole && doc.items.find((x) => x.state === 'cut' && now >= x.start && now < x.end);
 	$('cutting').hidden = !cut;
@@ -497,14 +497,10 @@ function seek(time) {
 }
 
 function refresh() {
-	const had = !doc.cuts.length;
 	doc.items = itemsOf(doc.hits, doc.lines, doc.chosen, doc.manual);
 	doc.cuts = cutsOf(doc.items);
 	drawRows();
 	drawTimeline();
-	// 잘린 곳이 있을 때만 수정본이 있다
-	const none = !doc.cuts.length;
-	if (none !== had) setView(none);
 	drawSave();
 	drawHead();
 	$('undo').disabled = !doc.history.length;
@@ -566,19 +562,18 @@ function wave(start, end) {
 	return d;
 }
 
-function pieceBox(p, at) {
+function pieceBox(p) {
 	const box = el('div', { className: 'piece ' + p.kind });
 	box.piece = p;
-	box.style.left = left(at);
+	box.style.left = left(p.start);
 	box.style.width = 'max(2px, calc(' + left(p.end - p.start) + ' - 1px))';
 	box.innerHTML = '<svg viewBox="0 0 100 64" preserveAspectRatio="none" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" d="' + wave(p.start, p.end) + '"/></svg>';
 	return box;
 }
 
 function drawTimeline() {
-	const pieces = piecesOf(doc.items, doc.duration);
-	$('pieces').replaceChildren(...pieces.map((p) => {
-		const box = pieceBox(p, p.start);
+	$('pieces').replaceChildren(...piecesOf(doc.items, doc.duration).map((p) => {
+		const box = pieceBox(p);
 		if (p.kind === 'cut') box.title = '오른쪽 클릭하면 되살릴 수 있어요';
 		// 잘린 조각은 종이처럼 기울여 떨어뜨린다. 긴 조각은 띠 밖으로 나가지 않게 덜 기울인다
 		if (p.kind === 'cut') box.style.rotate = Math.min(8, 500 / (((p.end - p.start) / doc.duration) * track.clientWidth)) + 'deg';
@@ -601,32 +596,12 @@ function drawTimeline() {
 		return mark;
 	}));
 	const lost = doc.duration - outTime(doc.duration, doc.cuts);
-	drawResult(pieces, lost);
+	$('result_length').textContent = clock(doc.duration - lost);
+	$('view_result').disabled = !doc.found;
+	$('whole_piece').replaceChildren(pieceBox({ start: 0, end: doc.duration, kind: 'keep' }));
 	$('whole_length').textContent = clock(doc.duration);
 	$('cut_text').textContent = lost ? doc.cuts.length + '곳, ' + Math.max(1, Math.round(lost)) + '초를 잘라냈어요' : doc.items.length ? '아직 자른 곳이 없어요' : '';
 }
-// 수정본 줄: 잘린 곳을 빼고 이어 붙인 모습. 눈금은 원본 줄과 같아서 줄어든 만큼 짧다
-function drawResult(pieces, lost) {
-	const none = !doc.cuts.length;
-	const end = doc.duration - lost;
-	$('view_result').disabled = none;
-	$('result').classList.toggle('empty', none);
-	$('result_length').textContent = none ? '없음' : clock(end);
-	$('result_pieces').replaceChildren(...(none ? [] : pieces.filter((p) => p.kind !== 'cut').map((p) => pieceBox(p, outTime(p.start, doc.cuts)))));
-	if (!none) {
-		for (const cut of doc.cuts) {
-			const at = outTime(cut.start, doc.cuts);
-			if (at < 0.05 || at > end - 0.05) continue;
-			const seam = el('i', { className: 'seam' });
-			seam.style.left = left(at);
-			$('result_pieces').append(seam);
-		}
-	}
-	$('rest').style.left = none ? 0 : left(end);
-	const wide = (lost / doc.duration) * $('result').clientWidth > 116;
-	$('rest').textContent = none ? '자른 곳이 생기면 여기에 수정본이 나와요' : wide ? Math.max(1, Math.round(lost)) + '초 줄었어요' : '';
-}
-
 window.addEventListener('resize', () => { if (view === 'home' && doc) drawTimeline(); });
 
 let drag = null;
@@ -667,7 +642,7 @@ track.onpointerup = (event) => {
 	const dragged = isDrag(event);
 	track.onpointercancel();
 	if (!dragged) {
-		setView(true);
+		if (doc.found) setView(false);
 		return seek(time);
 	}
 	remember();
@@ -675,12 +650,10 @@ track.onpointerup = (event) => {
 	refresh();
 };
 
-$('result').onclick = (event) => {
-	if (!doc.cuts.length) return;
-	const box = $('result').getBoundingClientRect();
-	const time = ((event.clientX - box.left) / box.width) * doc.duration;
-	setView(false);
-	seek(Math.min(doc.duration, inTime(Math.max(0, Math.min(time, outTime(doc.duration, doc.cuts) - 0.05)), doc.cuts)));
+$('whole').onclick = (event) => {
+	const box = $('whole').getBoundingClientRect();
+	setView(true);
+	seek(Math.max(0, Math.min(1, (event.clientX - box.left) / box.width)) * doc.duration);
 };
 
 // 띠의 조각을 오른쪽 클릭하면 되살리기(잘린 곳) 또는 자르기(확인할 곳, 남긴 곳)
