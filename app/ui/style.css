@@ -98,12 +98,6 @@ button:focus-visible,input:focus-visible,.rows:focus-visible{outline:3px solid v
 .drop:hover .drop-btn{background:var(--brand-dark)}
 
 .work{display:flex;flex-direction:column;min-width:0;min-height:0}
-.tabs{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-left:14px}
-.views{display:flex;gap:6px}
-.views button{min-height:46px;padding:0 26px;border:0;border-radius:8px 8px 0 0;background:var(--off);font-size:18px;font-weight:700;white-space:nowrap}
-.views button:hover{background:var(--soft)}
-.views button[aria-pressed=true]{background:var(--panel);box-shadow:5px 6px 0 var(--shade)}
-.views button:focus-visible{outline-offset:-4px}
 .hint{margin-bottom:8px;overflow:hidden;line-height:1.3;text-overflow:ellipsis;white-space:nowrap}
 .photo{position:relative;flex:1;display:flex;flex-direction:column;min-height:0;padding:10px 10px 6px;border-radius:4px;background:var(--panel);box-shadow:5px 6px 0 var(--shade)}
 .screen{position:relative;flex:1;min-height:160px;background:var(--ink)}
@@ -145,16 +139,32 @@ button:focus-visible,input:focus-visible,.rows:focus-visible{outline:3px solid v
 .item .state{flex:none;min-width:76px;min-height:44px;padding:0 8px;border:1.5px solid var(--line);border-radius:4px;background:var(--panel);font-weight:700}
 .item .state:hover{border-color:var(--ink)}
 
-.time{flex:none;padding-top:14px}
-.track{position:relative;height:80px;cursor:crosshair;touch-action:none}
+.time{flex:none;padding-top:12px}
+.lanes{display:grid;grid-template-columns:104px minmax(0,1fr);gap:6px 10px;align-items:start}
+.lane{display:flex;align-items:center;gap:8px;height:54px;padding:0 10px;border:0;border-radius:8px;background:var(--off);font-weight:700;line-height:1.25;text-align:left}
+.lane .number{display:block;font-size:14px;font-weight:400}
+.lane svg{flex:none;visibility:hidden}
+.lane:hover:enabled{background:var(--soft)}
+.lane[aria-pressed=true]{background:var(--ink);color:#fff}
+.lane[aria-pressed=true] svg{visibility:visible}
+.lane:disabled{color:var(--off-ink);cursor:default}
+.lane:not([aria-pressed=true])+div .head{opacity:.35}
+.result{position:relative;height:54px;cursor:pointer}
+.result.empty{cursor:default}
+.result.empty .head{display:none}
+.result .head{top:-3px;bottom:-3px}
+.seam{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:var(--panel)}
+.rest{position:absolute;inset:0;display:grid;place-items:center;margin-left:4px;overflow:hidden;border:2px dashed var(--shade);border-radius:4px;color:var(--soft-ink);font-size:14px;white-space:nowrap}
+.result.empty .rest{margin-left:0}
+.track{position:relative;height:72px;cursor:crosshair;touch-action:none}
 .piece{position:absolute;top:0;height:54px;overflow:hidden;background:var(--keep);color:var(--keep-ink)}
-.piece.cut{z-index:1;top:22px;background:var(--cut);color:var(--cut-ink)}
+.piece.cut{z-index:1;top:16px;background:var(--cut);color:var(--cut-ink)}
 .piece.maybe{background:var(--maybe);color:var(--maybe-ink)}
 .piece svg{display:block;width:100%;height:100%}
 .raw{position:absolute;top:0;left:18px;line-height:54px;color:#0C2F1E;font-weight:700;pointer-events:none}
 .drag{position:absolute;top:0;height:54px;background:rgba(201,48,44,.5)}
 .head{z-index:2;position:absolute;top:-6px;bottom:4px;width:3px;margin-left:-1px;border-radius:2px;background:var(--ink);pointer-events:none}
-.ticks{position:relative;height:20px;font-size:14px;font-variant-numeric:tabular-nums}
+.ticks{grid-column:2;position:relative;height:20px;font-size:14px;font-variant-numeric:tabular-nums}
 .ticks span{position:absolute}
 
 .foot{flex:none;display:flex;align-items:center;gap:4px 16px;min-height:52px;padding:4px 24px;background:var(--panel)}
@@ -238,16 +248,14 @@ dialog .title:focus{outline:none}
 	.step.edit .words{max-height:150px}
 	.steps:has(.step.edit) .rows{display:none}
 	.drop{padding:16px;gap:10px}
-	.views button{min-height:40px}
 	.time{padding-top:10px}
-	.track{height:64px}
-	.piece,.drag{height:44px}
-	.piece.cut{top:16px}
+	.track{height:58px}
+	.piece,.drag,.lane,.result{height:44px}
+	.piece.cut{top:12px}
 	.raw{line-height:44px}
 }
 @media (max-width:1100px){
 	.desk{gap:16px;padding-left:16px;padding-right:16px}
 	.hint{font-size:14px}
-	.views button{padding:0 16px}
 }
 @media (prefers-reduced-motion:reduce){.bar span{transition:none}}

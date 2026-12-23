@@ -82,7 +82,7 @@ try {
 	await page.waitForFunction(() => document.querySelector('#video').videoWidth > 0, null, { timeout: 20000 });
 	await page.waitForTimeout(1000);
 	assert.ok(await page.locator('#work_stop').isHidden());
-	assert.ok(await page.locator('#view_result').isHidden());
+	assert.ok(await page.locator('#view_result').isDisabled());
 	await shot('check');
 	console.log('먼저 확인:', await page.textContent('#file_name'), await page.textContent('#whole_length'));
 	const frame = await page.evaluate((path) => window.__TAURI__.core.invoke('video_frame', { path, at: 1 }), sample);
@@ -136,12 +136,13 @@ try {
 	assert.equal(await page.locator('.item').count(), rows);
 	// 띠의 잘린 조각을 오른쪽 클릭하면 되살리기
 	assert.deepEqual(await page.locator('#marks .no').allTextContents(), (await page.locator('#rows .no').allTextContents()).sort((a, b) => a - b));
-	const cuts = await page.locator('.piece.cut').count();
-	await page.locator('.piece.cut').first().click({ button: 'right' });
+	const cuts = await page.locator('#pieces .cut').count();
+	await page.locator('#pieces .cut').first().click({ button: 'right' });
 	await page.locator('#menu_flip', { hasText: '되살리기' }).click();
-	assert.equal(await page.locator('.piece.cut').count(), cuts - 1);
+	assert.equal(await page.locator('#pieces .cut').count(), cuts - 1);
+	assert.equal(await page.locator('#result .seam').count() <= cuts - 1, true);
 	await page.click('#undo');
-	assert.equal(await page.locator('.piece.cut').count(), cuts);
+	assert.equal(await page.locator('#pieces .cut').count(), cuts);
 	console.log('오른쪽 클릭으로 되살리고 되돌림');
 	console.log('로고로 첫 화면에 갔다가 하던 영상으로 돌아옴');
 

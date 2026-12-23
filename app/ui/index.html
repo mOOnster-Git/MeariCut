@@ -89,10 +89,6 @@
 		<span>mp4, mov, avi, mkv</span>
 	</button>
 	<div class="work" id="work" hidden>
-		<div class="tabs"><div class="views" role="group" aria-label="볼 영상">
-			<button type="button" id="view_whole" aria-pressed="true">원본 <span class="number" id="whole_length"></span></button>
-			<button type="button" id="view_result" aria-pressed="false" hidden>수정본 <span class="number" id="result_length"></span></button>
-		</div></div>
 		<section class="photo" aria-label="미리보기">
 			<div class="screen">
 				<img id="frame" alt="영상의 한 장면" hidden>
@@ -107,14 +103,19 @@
 			</div>
 		</section>
 		<section class="time" aria-label="타임라인">
-			<p class="hint" id="hint"><strong>드래그</strong>하면 자르고, 빨간 조각을 <strong>오른쪽 클릭</strong>하면 되살려요</p>
-			<div class="track" id="track"><div id="pieces"></div><div class="spot" id="spot" hidden></div><div id="marks"></div><p class="raw" id="raw">아직 자르지 않은 영상</p><div class="drag" id="drag" hidden></div><div class="head" id="head"></div></div>
-			<div class="ticks" id="ticks"></div>
+			<p class="hint" id="hint">원본 줄을 <strong>드래그</strong>하면 자르고, 빨간 조각을 <strong>오른쪽 클릭</strong>하면 되살려요</p>
+			<div class="lanes">
+				<button type="button" class="lane" id="view_whole" aria-pressed="true"><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path fill="currentColor" d="M0 0v14l12-7z"/></svg><span>원본<span class="number" id="whole_length"></span></span></button>
+				<div class="track" id="track"><div id="pieces"></div><div class="spot" id="spot" hidden></div><div id="marks"></div><p class="raw" id="raw">아직 자르지 않은 영상</p><div class="drag" id="drag" hidden></div><div class="head" id="head"></div></div>
+				<button type="button" class="lane" id="view_result" aria-pressed="false" disabled><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path fill="currentColor" d="M0 0v14l12-7z"/></svg><span>수정본<span class="number" id="result_length"></span></span></button>
+				<div class="result" id="result"><div id="result_pieces"></div><p class="rest" id="rest"></p><div class="head" id="result_head"></div></div>
+				<div class="ticks" id="ticks"></div>
+			</div>
 		</section>
 	</div>
 </main>
 <footer class="foot">
-	<span class="grow" id="foot_text">영상은 이 컴퓨터 안에서만 처리해요. 인터넷으로 보내지 않아요.</span>
+	<span class="grow" id="foot_text">영상은 PC 안에서만 처리하고, 원본은 그대로예요.</span>
 	<span class="links" id="links"></span>
 	<span class="maker"><img id="maker" src="moonster.svg" height="36" alt="mOOnster"><span class="sub" id="version"></span></span>
 	<button type="button" class="btn support" id="support_open"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 17.5 8.8 16.4C4.4 12.5 2 10.2 2 7.2A4.2 4.2 0 0 1 6.3 3c1.4 0 2.8.7 3.7 1.8A4.9 4.9 0 0 1 13.7 3 4.2 4.2 0 0 1 18 7.2c0 3-2.4 5.3-6.8 9.2z"/></svg>후원하기</button>
